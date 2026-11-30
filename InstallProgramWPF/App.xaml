@@ -24,10 +24,10 @@
                       Color="Gray" />
             <ResourceDictionary.MergedDictionaries>
 
-                <ResourceDictionary Source="pack://application:,,,/InstallProgramWPF;component/Themes/ButtonStyle.xaml"></ResourceDictionary>
-                <ResourceDictionary Source="pack://application:,,,/InstallProgramWPF;component/Themes/ProgressStyle.xaml"></ResourceDictionary>
-                <ResourceDictionary Source="pack://application:,,,/InstallProgramWPF;component/Themes/PathButtonStyle.xaml"></ResourceDictionary>
-                <ResourceDictionary Source="pack://application:,,,/InstallProgramWPF;component/WindowsBase/ChildWindowStyle.xaml"></ResourceDictionary>
+                <ResourceDictionary Source="Themes/ButtonStyle.xaml"></ResourceDictionary>
+                <ResourceDictionary Source="Themes/ProgressStyle.xaml"></ResourceDictionary>
+                <ResourceDictionary Source="Themes/PathButtonStyle.xaml"></ResourceDictionary>
+                <ResourceDictionary Source="WindowsBase/ChildWindowStyle.xaml"></ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

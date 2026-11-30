@@ -9,12 +9,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UninstallProgramWPF", "Unin
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpdateProgramWPF", "UpdateProgramWPF\UpdateProgramWPF.csproj", "{2DF6F7CA-C61A-4705-A38C-CBC0C38BA332}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Sponsor", "Sponsor", "{1D413286-DED0-4CCA-AD0B-FC13C00619BD}"
-	ProjectSection(SolutionItems) = preProject
-		Sponsor\weixin.JPG = Sponsor\weixin.JPG
-		Sponsor\zhifubao.JPG = Sponsor\zhifubao.JPG
-	EndProjectSection
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ContinuousDeliveryMainProgram", "ContinuousDeliveryMainProgram\ContinuousDeliveryMainProgram.csproj", "{BB4303C8-D5D6-C89B-3AE9-66C619926E73}"
 EndProject
 Global

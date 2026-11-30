@@ -153,7 +153,6 @@ namespace InstallProgramWPF
                 return;
             }
             InstallTitle = SystemConfig.RegeditInfo.DisplayName;
-            SystemConfig.RegeditInfo.Version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString();
 
             CurrentSetupState = SetupState.Default;
 

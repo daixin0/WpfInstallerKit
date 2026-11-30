@@ -2,7 +2,6 @@
 using System;
 using ProgramConfiguration;
 using System.Collections.Generic;
-using System.Configuration;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -15,7 +14,7 @@ namespace UpdateProgramWPF
     public class LocalUpdateTesting
     {
         public static UpdaterOptions Configuration { get; } =
-            ConfigurationJson.LoadEmbedded<UpdaterOptions>(typeof(LocalUpdateTesting).Assembly);
+            ConfigurationJson.Load<UpdaterOptions>(Path.Combine(AppContext.BaseDirectory, "UpdaterConfig.json"));
         private static string _sFingerPrint;
 
         /// <summary>

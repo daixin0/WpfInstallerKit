@@ -25,32 +25,10 @@
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>
-  <PropertyGroup Label="InstallerPackageProperties">
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
-    <OutputPath>$(SolutionDir)\Output</OutputPath>
-    <BaseOutputPath>$(SolutionDir)\Output</BaseOutputPath>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
-    <ApplicationIcon>install.ico</ApplicationIcon>
-    <AssemblyName>InstallProgramWPF</AssemblyName>
-    <RootNamespace>InstallProgramWPF</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup Label="InstallerPackageResources">
-    <EmbeddedResource Include="ResourceFileList.json">
-      <LogicalName>$(RootNamespace).ResourceFileList.json</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="InstallerProductInfo.json">
-      <LogicalName>$(RootNamespace).InstallerProductInfo.json</LogicalName>
-    </EmbeddedResource>
-    <Resource Include="install.ico" />
-    <Resource Include="installLogo.png" />
-  </ItemGroup>
+  <Import Project="Resources\Generated\InstallerPackage.props" Condition="Exists('Resources\Generated\InstallerPackage.props')" />
   <PropertyGroup Label="InstallerSingleFileOutput">
-    <OutputPath>$(MSBuildProjectDirectory)\..\Output\Build\$(Configuration)\</OutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Resources\**</DefaultItemExcludes>
+    <OutputPath>$(MSBuildProjectDirectory)\obj\InstallerBuild\$(Configuration)\</OutputPath>
     <PublishDir>$(MSBuildProjectDirectory)\..\Output\</PublishDir>
   </PropertyGroup>
   <Target Name="PublishSingleExeAfterBuild" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(AutoPublishRunning)' != 'true' and '$(NoBuild)' != 'true'">

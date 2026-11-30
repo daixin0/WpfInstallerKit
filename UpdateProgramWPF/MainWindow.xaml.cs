@@ -52,7 +52,7 @@ public partial class MainWindow : ChildWindow
             InstallProgress = 10;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(config.RequestTimeoutSeconds));
-            // 禁止自动重定向，避免 HTTPS 配置被重定向到非 HTTPS 下载。
+            // 仅访问配置或清单指定的地址。
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
             var updates = new UpdateManifestClient(client);
             var manifest = await updates.ReadAsync(config.VersionManifestUrl, timeout.Token);

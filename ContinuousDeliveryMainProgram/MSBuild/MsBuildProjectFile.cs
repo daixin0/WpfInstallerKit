@@ -43,4 +43,6 @@ public sealed class MsBuildProjectFile
             serializer.Serialize(writer, Project, namespaces);
         File.WriteAllBytes(path, buffer.ToArray());
     }
+    public static MsBuildProjectFile Create() => new(new MsBuildProject(), "");
 }
+

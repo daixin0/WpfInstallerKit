@@ -14,13 +14,10 @@ public static class InstallerPackageBuilder
     {
         ArgumentNullException.ThrowIfNull(options);
         InstallerBuildConfiguration.Validate(options);
-        // 在生成维护程序之前验证安装输入；任一步发布失败均中止后续打包。
         RequireFile(options.GetProjectPath());
         RequireFile(options.ConfigPath);
         RequireFile(options.IconPath);
         RequireFile(options.LogoPath);
-        MaintenanceProgramBuilder.Validate(options);
-        await MaintenanceProgramBuilder.BuildAsync(options, cancellationToken);
         PrepareResources(options);
         await PublishProjectAsync(options, cancellationToken);
     }
@@ -92,8 +89,13 @@ public static class InstallerPackageBuilder
             IsInside(options.GetOutputDirectory(), payloadDirectory))
             throw new ArgumentException("待安装文件目录必须独立于项目目录，且不能包含发布目录。");
 
-        var projectFile = MsBuildProjectFile.Load(projectPath);
+        var generated = Path.Combine(InstallerProjectRules.ResourceDirectoryName, "Generated");
+        Directory.CreateDirectory(Path.Combine(projectDirectory, generated));
+        var generatedProject = options.UIFramework == InstallerUIFramework.Wpf;
+        var projectFile = generatedProject ? MsBuildProjectFile.Create() : MsBuildProjectFile.Load(projectPath);
+        var resourcePrefix = generatedProject ? "InstallProgramWPF." : "$(RootNamespace).";
 
+        MaintenanceConfigurationWriter.Write(options);
         var files = Directory.EnumerateFiles(payloadDirectory, "*", SearchOption.AllDirectories)
             .Where(path => !IsEnvironmentInstaller(Path.GetRelativePath(payloadDirectory, path)))
             .Where(path => !resourceOptions.ExcludedExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
@@ -115,39 +117,44 @@ public static class InstallerPackageBuilder
         var resources = new MsBuildItemGroup { Label = InstallerProjectRules.ResourceGroupLabel };
         foreach (var file in files)
         {
-            var include = Path.Combine(InstallerProjectRules.ResourceDirectoryName, file.FilePath);
+            var include = Path.Combine(InstallerProjectRules.ResourceDirectoryName, "Payload", file.FilePath);
             CopyFile(Path.Combine(payloadDirectory, file.FilePath), Path.Combine(projectDirectory, include));
             resources.Items.Add(new MsBuildEmbeddedResource
             {
                 Include = EscapeMsBuild(include),
-                Metadata = [new MsBuildLogicalName { Value = "$(RootNamespace)." + InstallerProjectRules.ResourceDirectoryName + "." + EscapeMsBuild(file.ResourceName) }]
+                Metadata = [new MsBuildLogicalName { Value = resourcePrefix + InstallerProjectRules.ResourceDirectoryName + "." + EscapeMsBuild(file.ResourceName) }]
             });
         }
 
-        File.WriteAllText(Path.Combine(projectDirectory, InstallerProjectRules.ManifestFileName),
+        File.WriteAllText(Path.Combine(projectDirectory, generated, InstallerProjectRules.ManifestFileName),
             JsonSerializer.Serialize(files, JsonOptions));
-        File.WriteAllText(Path.Combine(projectDirectory, resourceOptions.ConfigFileName), productInfoJson);
-        CopyFile(options.IconPath, Path.Combine(projectDirectory, resourceOptions.IconFileName));
-        CopyFile(options.LogoPath, Path.Combine(projectDirectory, resourceOptions.LogoFileName));
+        File.WriteAllText(Path.Combine(projectDirectory, generated, resourceOptions.ConfigFileName), productInfoJson);
+        CopyFile(options.IconPath, Path.Combine(projectDirectory, generated, resourceOptions.IconFileName));
+        CopyFile(options.LogoPath, Path.Combine(projectDirectory, generated, resourceOptions.LogoFileName));
 
         foreach (var name in new[] { InstallerProjectRules.ManifestFileName, resourceOptions.ConfigFileName })
             resources.Items.Add(new MsBuildEmbeddedResource
             {
-                Include = EscapeMsBuild(name), Metadata = [new MsBuildLogicalName { Value = "$(RootNamespace)." + EscapeMsBuild(name) }]
+                Include = EscapeMsBuild(Path.Combine(generated, name)), Metadata = [new MsBuildLogicalName { Value = resourcePrefix + (name == resourceOptions.ConfigFileName ? "InstallerProductInfo.json" : name) }]
             });
         foreach (var name in new[] { resourceOptions.IconFileName, resourceOptions.LogoFileName })
-            resources.Items.Add(InstallerProjectRules.CreateImageResource(options.UIFramework, EscapeMsBuild(name)));
+        {
+            var image = InstallerProjectRules.CreateImageResource(options.UIFramework, EscapeMsBuild(Path.Combine(generated, name)));
+            if (options.UIFramework == InstallerUIFramework.Wpf && name == resourceOptions.LogoFileName)
+                image.Metadata.Add(new MsBuildLogicalName { Value = "installLogo.png" });
+            resources.Items.Add(image);
+        }
 
         var project = projectFile.Project;
         // 迁移上一版本生成的导入；其他 Import 原样保留。
         project.Elements.RemoveAll(element => element is MsBuildImport import &&
             string.Equals(import.Project, InstallerProjectRules.LegacyResourcesImport, StringComparison.OrdinalIgnoreCase));
-        project.SetGeneratedGroup(CreateProjectProperties(options));
+        project.SetGeneratedGroup(CreateProjectProperties(options, productInfo.RootElement));
         project.SetGeneratedGroup(resources);
-        projectFile.Save(projectPath);
+        projectFile.Save(generatedProject ? Path.Combine(projectDirectory, generated, "InstallerPackage.props") : projectPath);
     }
 
-    private static MsBuildPropertyGroup CreateProjectProperties(InstallerBuildOptions options)
+    private static MsBuildPropertyGroup CreateProjectProperties(InstallerBuildOptions options, JsonElement product)
     {
         var settings = options.Project;
         var group = new MsBuildPropertyGroup
@@ -164,9 +171,18 @@ public static class InstallerPackageBuilder
                 new MsBuildBaseOutputPath { Value = InstallerProjectRules.BaseOutputPath },
                 new MsBuildAppendTargetFrameworkToOutputPath { Value = XmlBoolean(InstallerProjectRules.AppendTargetFrameworkToOutputPath) },
                 new MsBuildAppendRuntimeIdentifierToOutputPath { Value = XmlBoolean(InstallerProjectRules.AppendRuntimeIdentifierToOutputPath) },
-                new MsBuildValue { Value = EscapeMsBuild(options.Resources.IconFileName) }
+                new MsBuildValue { Value = EscapeMsBuild(Path.Combine("Resources", "Generated", options.Resources.IconFileName)) }
             ]
         };
+        foreach (var (property, field) in new[] { ("Product", "DisplayName"), ("AssemblyTitle", "DisplayName"), ("Company", "Publisher"), ("Version", "Version") })
+        {
+            if (product.TryGetProperty(field, out var value) && !string.IsNullOrWhiteSpace(value.GetString()))
+            {
+                var element = new System.Xml.XmlDocument().CreateElement(property);
+                element.InnerText = EscapeMsBuild(value.GetString()!);
+                group.Properties.Add(element);
+            }
+        }
         if (settings.AssemblyName is not null)
             group.Properties.Add(new MsBuildAssemblyName { Value = EscapeMsBuild(settings.AssemblyName) });
         if (settings.RootNamespace is not null)

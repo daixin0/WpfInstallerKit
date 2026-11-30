@@ -27,7 +27,7 @@ namespace InstallProgramWPF.WindowsBase
         {
             this.DataContext = this;
             style1 = new ResourceDictionary();
-            style1.Source = new Uri("InstallProgramWPF;component/WindowsBase/ChildWindowStyle.xaml", UriKind.Relative);
+            style1.Source = new Uri("/" + typeof(ChildWindow).Assembly.GetName().Name + ";component/WindowsBase/ChildWindowStyle.xaml", UriKind.Relative);
             this.Style = (System.Windows.Style)style1["ChildWindowStyle"];
         }
 

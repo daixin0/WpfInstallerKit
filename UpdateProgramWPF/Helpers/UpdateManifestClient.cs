@@ -16,7 +16,7 @@ public sealed class UpdateManifest
     {
         if (!Version.TryParse(releaseVersion, out var version))
             throw new InvalidDataException("更新清单缺少有效的 releaseVersion。");
-        ConfigurationJson.RequireHttps(installerFileUrl);
+        ConfigurationJson.RequireHttpOrHttps(installerFileUrl);
         if (string.IsNullOrEmpty(installerFileSha256) || installerFileSha256.Length != 64 || !installerFileSha256.All(Uri.IsHexDigit))
             throw new InvalidDataException("更新清单必须提供 64 位十六进制 installerFileSha256。");
         return version;
@@ -27,9 +27,9 @@ public sealed class UpdateManifestClient(HttpClient client)
 {
     public async Task<UpdateManifest> ReadAsync(string url, CancellationToken cancellationToken)
     {
-        using var response = await client.GetAsync(ConfigurationJson.RequireHttps(url), cancellationToken);
+        using var response = await client.GetAsync(ConfigurationJson.RequireHttpOrHttps(url), cancellationToken);
         response.EnsureSuccessStatusCode();
-        ConfigurationJson.RequireHttps(response.RequestMessage?.RequestUri?.AbsoluteUri ?? url);
+        ConfigurationJson.RequireHttpOrHttps(response.RequestMessage?.RequestUri?.AbsoluteUri ?? url);
         var manifest = JsonSerializer.Deserialize<UpdateManifest>(await response.Content.ReadAsStringAsync(cancellationToken))
             ?? throw new InvalidDataException("更新清单为空。");
         manifest.Validate();
@@ -39,10 +39,10 @@ public sealed class UpdateManifestClient(HttpClient client)
     public async Task DownloadAsync(UpdateManifest manifest, string destination, CancellationToken cancellationToken)
     {
         manifest.Validate();
-        using var response = await client.GetAsync(ConfigurationJson.RequireHttps(manifest.installerFileUrl),
+        using var response = await client.GetAsync(ConfigurationJson.RequireHttpOrHttps(manifest.installerFileUrl),
             HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
-        ConfigurationJson.RequireHttps(response.RequestMessage?.RequestUri?.AbsoluteUri ?? manifest.installerFileUrl);
+        ConfigurationJson.RequireHttpOrHttps(response.RequestMessage?.RequestUri?.AbsoluteUri ?? manifest.installerFileUrl);
         bool created = false;
         try
         {

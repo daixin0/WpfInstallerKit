@@ -23,12 +23,6 @@ public static class InstallerBuildConfiguration
         options.ConfigurationDirectory = directory;
         options.PayloadDirectory = Resolve(options.PayloadDirectory);
         options.ConfigPath = Resolve(options.ConfigPath);
-        options.IconPath = Resolve(options.IconPath);
-        options.LogoPath = Resolve(options.LogoPath);
-        if (options.UninstallerConfigPath is not null)
-            options.UninstallerConfigPath = Resolve(options.UninstallerConfigPath);
-        if (options.UpdaterConfigPath is not null)
-            options.UpdaterConfigPath = Resolve(options.UpdaterConfigPath);
         Validate(options);
         return options;
 

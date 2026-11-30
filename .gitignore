@@ -35,6 +35,8 @@ bld/
 # Visual Studio 2017 auto generated files
 Output/InstallProgramWPF.exe
 Output/Build/
+/InstallProgramWPF/Resources/Generated/
+/InstallProgramWPF/Resources/Payload/
 Generated\ Files/
 
 # MSTest test Results
@@ -340,3 +342,4 @@ ASALocalRun/
 
 # BeatPulse healthcheck temp database
 healthchecksdb
+/Output

@@ -58,7 +58,7 @@ public sealed class UpdaterOptions : ProductProgramOptions
             throw new ArgumentException("StartExe 必须是 EXE 文件名。");
         ArgumentNullException.ThrowIfNull(VersionManifestUrl);
         if (VersionManifestUrl.Length > 0)
-            ConfigurationJson.RequireHttps(VersionManifestUrl);
+            ConfigurationJson.RequireHttpOrHttps(VersionManifestUrl);
         if (RequestTimeoutSeconds is < 1 or > 600)
             throw new ArgumentException("RequestTimeoutSeconds 必须在 1–600 秒之间。");
     }
@@ -102,11 +102,12 @@ public static class ConfigurationJson
             throw new ArgumentException($"必须提供单个有效名称，不能包含路径：{name}");
     }
 
-    public static Uri RequireHttps(string value)
+    public static Uri RequireHttpOrHttps(string value)
     {
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
             !string.IsNullOrEmpty(uri.UserInfo))
-            throw new ArgumentException("更新地址必须是无用户名密码的完整 HTTPS 地址。");
+            throw new ArgumentException("更新地址必须是无用户名密码的完整 HTTP 或 HTTPS 地址。");
         return uri;
     }
 }

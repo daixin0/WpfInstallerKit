@@ -2,7 +2,6 @@
 using System;
 using ProgramConfiguration;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -18,7 +17,7 @@ namespace UninstallProgramWPF
     public class LocalUnInstallTesting
     {
         public static UninstallerOptions Configuration { get; } =
-            ConfigurationJson.LoadEmbedded<UninstallerOptions>(typeof(LocalUnInstallTesting).Assembly);
+            ConfigurationJson.Load<UninstallerOptions>(Path.Combine(AppContext.BaseDirectory, "UninstallerConfig.json"));
 
         #region 获取本机硬件信息
         private static string _sFingerPrint;

@@ -11,15 +11,13 @@ public sealed class InstallerBuildOptions
         InstallerProjectRules.GetProjectRelativePath(UIFramework), ConfigurationDirectory);
     public required string PayloadDirectory { get; set; }
     public required string ConfigPath { get; set; }
-    public required string IconPath { get; set; }
-    public required string LogoPath { get; set; }
+    internal string IconPath => Path.GetFullPath(Path.Combine(PayloadDirectory, Resources.IconFileName));
+    internal string LogoPath => Path.GetFullPath(Path.Combine(PayloadDirectory, Resources.LogoFileName));
     /// <summary>沿用安装项目的固定输出规则，不接受 JSON 配置。</summary>
     internal string GetOutputDirectory() => Path.GetFullPath(
         InstallerProjectRules.OutputPath.Replace("$(SolutionDir)", GetSolutionDirectory()));
 
     internal string GetSolutionDirectory() => Path.GetFullPath("..", Path.GetDirectoryName(GetProjectPath())!);
-    public string? UninstallerConfigPath { get; set; }
-    public string? UpdaterConfigPath { get; set; }
     public InstallerProjectOptions Project { get; set; } = new();
     public InstallerResourceOptions Resources { get; set; } = new();
 }
