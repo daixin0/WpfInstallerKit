@@ -43,8 +43,8 @@ namespace InstallProgramWPF.Helpers
         }
 
         /// <summary>
-        /// 将文件属性设置为“嵌入的资源”的文件拷贝到安装目录
-        /// 这个方法有限制。你的文件名称和文件夹名称内不能带有符号“.”，因为是通过程序集名称来识别分隔的，程序集的分隔是用“.”，所以加了“.”就无法识别是文件夹名称还是文件名称。
+        /// Copy an embedded resource to the installation directory
+        /// When deriving paths from dotted assembly resource names, dots in directory names are ambiguous.
         /// </summary>
         /// <param name="targetPath"></param>
         /// <param name="sourceFile"></param>
@@ -77,7 +77,7 @@ namespace InstallProgramWPF.Helpers
 
         }
         /// <summary>
-        /// 将文件属性设置为“Resource”的文件拷贝到安装目录
+        /// Copy a WPF resource to the installation directory
         /// </summary>
         /// <param name="targetPath"></param>
         /// <param name="sourceFile"></param>
@@ -108,7 +108,7 @@ namespace InstallProgramWPF.Helpers
         }
 
         /// <summary>
-        /// 将程序集名称转路径和文件名
+        /// Convert an assembly resource name to a path and filename
         /// </summary>
         /// <param name="targetPath"></param>
         /// <param name="str"></param>

@@ -3,7 +3,7 @@ using ProgramConfiguration;
 
 namespace ContinuousDeliveryMainProgram;
 
-/// <summary>将产品配置中的维护程序设置写入待打包目录。</summary>
+/// <summary>Writes product-specific maintenance settings to the payload directory.</summary>
 internal static class MaintenanceConfigurationWriter
 {
     public static void Write(InstallerBuildOptions options)

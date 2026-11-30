@@ -1,21 +1,21 @@
 {
-  "UIFramework": "Avalonia", // 可选 Wpf 或 Avalonia；决定图片资源类型和 UseWPF
-  // 输入路径相对于本配置文件；安装包默认输出到仓库根目录的 Output。
-  "PayloadDirectory": "../Payload", // 要装到目标机器上的文件目录，不能与安装项目目录重叠
-  "ConfigPath": "./InstallerProductInfo.json", // 安装程序读取的产品信息文件
+  "UIFramework": "Avalonia", // Wpf or Avalonia. Selects the image resource type and UseWPF setting.
+  // Input paths are relative to this file. The installer is published to Output at the repository root.
+  "PayloadDirectory": "../Payload", // Directory of files to install. Keep it separate from the installer project.
+  "ConfigPath": "./InstallerProductInfo.json", // Product information used by the installer
   "Project": {
-    "AssemblyName": "InstallProgramAvalonia", // 生成的 EXE 名称，不含 .exe；null 表示沿用项目值
-    "RootNamespace": "InstallProgramAvalonia", // 资源名称的命名空间前缀；null 表示沿用项目值
-    "TargetFramework": "net10.0" // 目标框架，需要安装对应 .NET SDK
+    "AssemblyName": "InstallProgramAvalonia", // Output executable name without .exe. Use null to keep the project setting.
+    "RootNamespace": "InstallProgramAvalonia", // Namespace prefix for resources. Use null to keep the project setting.
+    "TargetFramework": "net10.0" // Target framework. Install the corresponding .NET SDK.
   },
 
   "Resources": {
-    // 以下名称相对于安装项目目录；每项只能是单个名称，不能包含目录分隔符。
-    // 更改清单、配置、Logo 名称或命名空间后，安装程序读取资源的代码也必须对应修改。
-    "ConfigFileName": "InstallerProductInfo.json", // ConfigPath 复制后的名称
-    "IconFileName": "install.ico", // 待打包目录根目录中的文件名
-    "LogoFileName": "installLogo.png", // 待打包目录根目录中的文件名
-    "ExcludedExtensions": [".pdb"] // 不打包的扩展名，忽略大小写；[] 表示不过滤
+    // Names are relative to the installer project directory and must contain no directory separators.
+    // When changing resource names or namespaces, check the corresponding installer resource lookups.
+    "ConfigFileName": "InstallerProductInfo.json", // Destination filename for the product information from ConfigPath
+    "IconFileName": "install.ico", // Filename at the root of the payload directory
+    "LogoFileName": "installLogo.png", // Filename at the root of the payload directory
+    "ExcludedExtensions": [".pdb"] // Extensions to exclude, case-insensitive. Use [] to disable extension filtering.
   }
 }
 

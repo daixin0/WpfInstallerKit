@@ -61,7 +61,7 @@ namespace InstallProgramWPF.Helpers
         }
 
         /// <summary>
-        /// 获取UUID
+        /// Get the machine UUID
         /// </summary>
         /// <returns></returns>
         public static string UUID()

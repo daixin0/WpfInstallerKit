@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace InstallProgramWPF.Helpers;
 
-/// <summary>读取待安装主程序声明的 .NET Framework 需求；不下载或安装环境。</summary>
+/// <summary>Reads the application's .NET Framework requirement without installing the runtime.</summary>
 internal static class PayloadRuntimeCheck
 {
     internal static int RequiredRelease(Version version) => version.ToString() switch
@@ -30,7 +30,7 @@ internal static class PayloadRuntimeCheck
         int required = RequiredRelease(version);
         if (required < 0)
             return $"请确认本机已安装主程序要求的 .NET Framework {version}，当前安装器无法自动检测该版本。";
-        // Microsoft 的 Release 最小值规则允许兼容的较新版本。
+        // Microsoft's minimum Release values also accept compatible newer versions.
         using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32);
         using var key = root.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full");
         return key?.GetValue("Release") is int installed && installed >= required ? null

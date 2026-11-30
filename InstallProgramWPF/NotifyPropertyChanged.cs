@@ -139,7 +139,7 @@ namespace InstallProgramWPF
             //var getMethod = property.GetMethod;
             //if (getMethod.IsStatic)
             //{
-            //    throw new ArgumentException("属性错误", "propertyExpression");
+            //    throw new ArgumentException("Invalid property", "propertyExpression");
             //}
 
             return memberExpression.Member.Name;

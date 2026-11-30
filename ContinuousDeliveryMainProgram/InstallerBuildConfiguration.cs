@@ -13,7 +13,7 @@ public static class InstallerBuildConfiguration
         Converters = { new JsonStringEnumConverter<InstallerUIFramework>(allowIntegerValues: false) }
     };
 
-    /// <summary>支持 // 和 /* */ 注释；输入路径以配置文件为基准。</summary>
+    /// <summary>Accepts line and block comments. Input paths are relative to the configuration file.</summary>
     public static InstallerBuildOptions Load(string path)
     {
         var fullPath = Path.GetFullPath(path);

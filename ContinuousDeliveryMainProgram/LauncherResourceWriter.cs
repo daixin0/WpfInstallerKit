@@ -2,7 +2,7 @@ using ContinuousDeliveryMainProgram.MSBuild;
 
 namespace ContinuousDeliveryMainProgram;
 
-/// <summary>通过项目实体序列化写入启动程序资源。</summary>
+/// <summary>Writes launcher resources using the serialized project model.</summary>
 public static class LauncherResourceWriter
 {
     public static void StartProgramResourceWrite(string csprjPath, string addinFile,

@@ -11,12 +11,12 @@ namespace InstallProgramWPF.Config
     public class SystemConfig
     {
         /// <summary>
-        /// 写入Windows控制面板信息
+        /// Information for the Windows Control Panel entry
         /// </summary>
         public static RegeditInfoModel RegeditInfo { get; set; }
 
         /// <summary>
-        /// 计算机唯一标识(写入系统注册表的文件夹名称)
+        /// Machine identifier used in the registry key name
         /// </summary>
         public static string UniqueIdentification { get; set; }
 

@@ -11,7 +11,7 @@ namespace InstallProgramWPF.Helpers
     public class JsonHelper
     {
         /// <summary>
-        /// json序列化
+        /// Serialize to JSON
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="t"></param>
@@ -29,7 +29,7 @@ namespace InstallProgramWPF.Helpers
 
         }
         /// <summary>
-        /// json反序列化
+        /// Deserialize from JSON
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="json"></param>

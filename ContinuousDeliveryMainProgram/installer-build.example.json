@@ -1,21 +1,21 @@
 {
-  "UIFramework": "Wpf", // 可选 Wpf 或 Avalonia；决定图片资源类型和 UseWPF
-  // 输入路径相对于本配置文件；安装包默认输出到仓库根目录的 Output。
-  "PayloadDirectory": "F:/GitCode/Filigree/Output", // 主程序需 .NET Framework 4.7.2 或兼容版本；维护程序请提前放入该目录
-  "ConfigPath": "./InstallerProductInfo.json", // 安装程序读取的产品信息文件
+  "UIFramework": "Wpf", // Wpf or Avalonia. Selects the image resource type and UseWPF setting.
+  // Input paths are relative to this file. The installer is published to Output at the repository root.
+  "PayloadDirectory": "F:/GitCode/Filigree/Output", // The application requires .NET Framework 4.7.2 or a compatible version. Place the maintenance tools here before packaging.
+  "ConfigPath": "./InstallerProductInfo.json", // Product information used by the installer
   "Project": {
-    "AssemblyName": "InstallProgramWPF", // 生成的 EXE 名称，不含 .exe；null 表示沿用项目值
-    "RootNamespace": "InstallProgramWPF", // 资源名称的命名空间前缀；null 表示沿用项目值
-    "TargetFramework": "net10.0-windows" // 目标框架，需要安装对应 .NET SDK
+    "AssemblyName": "InstallProgramWPF", // Output executable name without .exe. Use null to keep the project setting.
+    "RootNamespace": "InstallProgramWPF", // Namespace prefix for resources. Use null to keep the project setting.
+    "TargetFramework": "net10.0-windows" // Target framework. Install the corresponding .NET SDK.
   },
 
   "Resources": {
-    // 以下名称相对于安装项目目录；每项只能是单个名称，不能包含目录分隔符。
-    // 更改清单、配置、Logo 名称或命名空间后，安装程序读取资源的代码也必须对应修改。
-    "ConfigFileName": "InstallerProductInfo.json", // ConfigPath 复制后的名称
-    "IconFileName": "install.ico", // 待打包目录根目录中的文件名
-    "LogoFileName": "installLogo.png", // 待打包目录根目录中的文件名
-    "ExcludedExtensions": [ ".pdb", ".log" ] // 排除调试符号和运行日志，保留 EXE、DLL、exe.config
+    // Names are relative to the installer project directory and must contain no directory separators.
+    // When changing resource names or namespaces, check the corresponding installer resource lookups.
+    "ConfigFileName": "InstallerProductInfo.json", // Destination filename for the product information from ConfigPath
+    "IconFileName": "install.ico", // Filename at the root of the payload directory
+    "LogoFileName": "installLogo.png", // Filename at the root of the payload directory
+    "ExcludedExtensions": [ ".pdb", ".log" ] // Exclude debug symbols and logs while keeping EXE, DLL, and exe.config files.
   }
 }
 

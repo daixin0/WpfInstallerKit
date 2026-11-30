@@ -3,7 +3,7 @@ using System.Xml.Serialization;
 
 namespace ContinuousDeliveryMainProgram.MSBuild;
 
-/// <summary>完整项目模型。混合列表保留分组、导入及扩展节点的原始顺序。</summary>
+/// <summary>Project model preserving the order of groups, imports, and extension elements.</summary>
 [XmlRoot("Project")]
 public sealed class MsBuildProject
 {
@@ -19,7 +19,7 @@ public sealed class MsBuildProject
     [XmlAnyElement]
     public List<object> Elements { get; set; } = [];
 
-    /// <summary>替换本工具管理的分组，保持已有分组位置和其他节点不变。</summary>
+    /// <summary>Replace the group managed by this tool while preserving its position and neighboring elements.</summary>
     public void SetGeneratedGroup(MsBuildGroup group)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(group.Label);

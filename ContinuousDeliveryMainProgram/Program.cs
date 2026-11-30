@@ -24,7 +24,7 @@ catch (Exception exception)
     return 1;
 }
 
-// 从程序所在位置定位仓库中的默认配置，不依赖启动时的工作目录。
+// Find the repository's default configuration relative to the executable.
 static string FindDefaultConfiguration()
 {
     for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)

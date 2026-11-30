@@ -18,7 +18,7 @@ namespace UpdateProgramWPF
         private static string _sFingerPrint;
 
         /// <summary>
-        /// 计算机唯一标识
+        /// Unique machine identifier
         /// </summary>
         public static string sFingerPrint
         {
@@ -32,7 +32,7 @@ namespace UpdateProgramWPF
             }
         }
         /// <summary>
-        /// 获取UUID
+        /// Get the machine UUID
         /// </summary>
         /// <returns></returns>
         public static string UUID()

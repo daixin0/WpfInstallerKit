@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace ContinuousDeliveryMainProgram;
 
-/// <summary>准备安装资源，并调用 dotnet publish 发布安装程序。</summary>
+/// <summary>Prepares installer resources and runs dotnet publish.</summary>
 public static class InstallerPackageBuilder
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -30,7 +30,7 @@ public static class InstallerPackageBuilder
             UseShellExecute = false,
             WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(projectPath))!
         };
-        // ArgumentList 负责处理空格等字符，不拼接命令行。
+        // ArgumentList handles spaces and other characters in individual arguments.
         string[] arguments =
         [
             "publish", Path.GetFullPath(projectPath),
@@ -62,7 +62,7 @@ public static class InstallerPackageBuilder
             throw new InvalidOperationException($"项目发布失败：{projectPath}，退出码：{process.ExitCode}。");
     }
 
-    /// <summary>写入资源和清单，通过实体序列化更新整个项目；重复运行不会累加资源节点。</summary>
+    /// <summary>Writes resources and the manifest, replacing generated project items on subsequent runs.</summary>
     public static void PrepareResources(InstallerBuildOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -76,14 +76,14 @@ public static class InstallerPackageBuilder
         RequireFile(options.ConfigPath);
         RequireFile(options.IconPath);
         RequireFile(options.LogoPath);
-        // 源产品信息允许注释；嵌入标准 JSON，以兼容安装端的 DataContractJsonSerializer。
+        // Product information may contain comments. Embed standard JSON for DataContractJsonSerializer.
         using var productInfo = JsonDocument.Parse(File.ReadAllText(options.ConfigPath), new JsonDocumentOptions
         {
             CommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true
         });
         var productInfoJson = JsonSerializer.Serialize(productInfo.RootElement, JsonOptions);
-        // 防止扫描项目生成目录或上一次发布结果，导致资源递归膨胀。
+        // Avoid recursively packaging build outputs or previous publish results.
         if (IsInside(projectDirectory, payloadDirectory) ||
             IsInside(payloadDirectory, projectDirectory) ||
             IsInside(options.GetOutputDirectory(), payloadDirectory))
@@ -146,7 +146,7 @@ public static class InstallerPackageBuilder
         }
 
         var project = projectFile.Project;
-        // 迁移上一版本生成的导入；其他 Import 原样保留。
+        // Remove the legacy generated import while preserving other imports.
         project.Elements.RemoveAll(element => element is MsBuildImport import &&
             string.Equals(import.Project, InstallerProjectRules.LegacyResourcesImport, StringComparison.OrdinalIgnoreCase));
         project.SetGeneratedGroup(CreateProjectProperties(options, productInfo.RootElement));
@@ -192,7 +192,7 @@ public static class InstallerPackageBuilder
 
     private static string XmlBoolean(bool value) => value ? "true" : "false";
 
-    // 排除离线环境安装包；应用自身的 runtimes 目录和依赖 DLL 仍正常打包。
+    // Skip offline runtime installers while retaining application runtime files and DLL dependencies.
     internal static bool IsEnvironmentInstaller(string relativePath)
     {
         var parts = relativePath.Split(['/', '\\']);

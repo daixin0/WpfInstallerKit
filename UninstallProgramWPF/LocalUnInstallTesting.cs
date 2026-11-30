@@ -23,7 +23,7 @@ namespace UninstallProgramWPF
         private static string _sFingerPrint;
 
         /// <summary>
-        /// 计算机唯一标识
+        /// Unique machine identifier
         /// </summary>
         public static string sFingerPrint
         {
@@ -55,7 +55,7 @@ namespace UninstallProgramWPF
         }
 
         /// <summary>
-        /// 获取UUID
+        /// Get the machine UUID
         /// </summary>
         /// <returns></returns>
         public static string UUID()
@@ -91,7 +91,7 @@ namespace UninstallProgramWPF
         public static string UnInstallExe { get; set; }
         public static string SetupPath { get; set; }
         /// <summary>
-        /// 显示名称
+        /// Display name
         /// </summary>
         public static string DisplayName => Configuration.DisplayName;
         public static string MainProgram => Configuration.MainProgram;
@@ -99,7 +99,7 @@ namespace UninstallProgramWPF
         public static string StartMenuGroupName => Configuration.StartMenuGroupName;
         public static string UninstallShortcutName => Configuration.UninstallShortcutName;
         /// <summary>
-        /// 删除注册表
+        /// Remove registry entries
         /// </summary>
         public static void DelRegedit()
         {
@@ -214,7 +214,7 @@ namespace UninstallProgramWPF
         }
 
         /// <summary>
-        /// 删除桌面快捷
+        /// Remove the desktop shortcut
         /// </summary>
         public static void DelDesktopLnk()
         {

@@ -1,6 +1,6 @@
 namespace ContinuousDeliveryMainProgram;
 
-/// <summary>安装文件清单，保留原有 JSON 属性名。</summary>
+/// <summary>Installation file manifest with the original JSON property names.</summary>
 public sealed class FileData
 {
     public string FileName { get; set; } = "";

@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 namespace InstallProgramWPF
 {
     /// <summary>
-    /// FlowDocumentInfoUC.xaml 的交互逻辑
+    /// Interaction logic for FlowDocumentInfoUC.xaml
     /// </summary>
     public partial class FlowDocumentInfoUC : UserControl
     {

@@ -2,17 +2,17 @@ using ContinuousDeliveryMainProgram.MSBuild;
 
 namespace ContinuousDeliveryMainProgram;
 
-/// <summary>用户通过 JSON 选择 UI 框架；资源类型遵循对应框架的构建协议。</summary>
+/// <summary>The UI framework selected in JSON determines how image resources are built.</summary>
 public enum InstallerUIFramework
 {
     Wpf,
     Avalonia
 }
 
-/// <summary>固定构建协议，不作为用户配置；改动 Label 会影响重复生成时的分组识别。</summary>
+/// <summary>Fixed build conventions. The generator uses group labels to recognize its output on subsequent runs.</summary>
 public static class InstallerProjectRules
 {
-    // WPF 与 Avalonia 安装项目共用的固定属性，不通过 JSON 配置。
+    // Fixed project properties shared by WPF and Avalonia installers.
     public const string OutputType = "WinExe";
     public const string Nullable = "enable";
     public const string ImplicitUsings = "enable";
@@ -21,12 +21,12 @@ public static class InstallerProjectRules
     public const bool AppendTargetFrameworkToOutputPath = false;
     public const bool AppendRuntimeIdentifierToOutputPath = false;
 
-    // 发布参数由代码固定，用户仅配置项目、资源和图标。
+    // Publish settings are fixed. The configuration supplies project, resource, and icon settings.
     public const string Configuration = "Release";
     public const string RuntimeIdentifier = "win-x64";
     public const bool SelfContained = false;
 
-    // 待安装文件的目录与逻辑资源名前缀共用固定名称。
+    // The payload directory and its logical resource prefix share a fixed name.
     public const string ResourceDirectoryName = "Resources";
     public const string ManifestFileName = "ResourceFileList.json";
     public const string ResourceGroupLabel = "InstallerPackageResources";

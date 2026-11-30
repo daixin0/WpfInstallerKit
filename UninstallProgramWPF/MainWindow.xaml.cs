@@ -96,7 +96,7 @@ namespace UninstallProgramWPF
             LocalUnInstallTesting.DeleteFolderFile(LocalUnInstallTesting.SetupPath, IsDelResource);
             LocalUnInstallTesting.DelDesktopLnk();
             LocalUnInstallTesting.DelMenuLnk();
-            // .NET 10 的宿主 EXE、托管 DLL 和已加载依赖需等进程退出后再清理。
+            // Wait for the process to exit before removing the .NET 10 host EXE, managed DLL, and loaded dependencies.
             string cleanupData = Convert.ToBase64String(Encoding.UTF8.GetBytes(
                 System.Text.Json.JsonSerializer.Serialize(new
                 {

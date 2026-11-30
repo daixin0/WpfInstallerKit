@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 namespace InstallProgramWPF.Themes
 {
     /// <summary>
-    /// InstallAnimationUC.xaml 的交互逻辑
+    /// Interaction logic for InstallAnimationUC.xaml
     /// </summary>
     public partial class InstallAnimationUC : UserControl
     {

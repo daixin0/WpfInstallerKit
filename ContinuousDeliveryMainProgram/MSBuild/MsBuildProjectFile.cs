@@ -4,7 +4,7 @@ using System.Xml.Serialization;
 
 namespace ContinuousDeliveryMainProgram.MSBuild;
 
-/// <summary>使用 XmlSerializer 读写整个项目，保留 SDK/旧项目的命名空间。</summary>
+/// <summary>Reads and writes MSBuild XML while preserving the SDK or legacy project's namespace.</summary>
 public sealed class MsBuildProjectFile
 {
     public MsBuildProject Project { get; }
@@ -32,7 +32,7 @@ public sealed class MsBuildProjectFile
         var serializer = new XmlSerializer(typeof(MsBuildProject), xmlNamespace);
         var namespaces = new XmlSerializerNamespaces();
         namespaces.Add("", xmlNamespace);
-        // 先完成序列化，再写回，避免序列化异常截断原项目。
+        // Finish serialization before writing to avoid truncating the project on failure.
         using var buffer = new MemoryStream();
         using (var writer = XmlWriter.Create(buffer, new XmlWriterSettings
         {

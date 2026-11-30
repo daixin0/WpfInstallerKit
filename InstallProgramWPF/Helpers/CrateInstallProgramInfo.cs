@@ -62,7 +62,7 @@ namespace InstallProgramWPF.Helpers
             
         }
         /// <summary>
-        /// 保留原安装包注册表
+        /// Preserve the previous installer's registry entry
         /// </summary>
         /// <param name="setupPath"></param>
         public void AddOldRegedit(string setupPath,string regostryPath)
@@ -113,9 +113,9 @@ namespace InstallProgramWPF.Helpers
         }
 
         /// <summary>
-        /// 注册应用信息
+        /// Register application information
         /// </summary>
-        /// <param name="setupPath">安装路径</param>
+        /// <param name="setupPath">Installation path.</param>
         public void AddRegedit(string setupPath)
         {
             try
@@ -168,10 +168,10 @@ namespace InstallProgramWPF.Helpers
         }
 
         /// <summary>
-        /// 创建程序菜单快捷方式
+        /// Create a Start menu shortcut
         /// </summary>
-        /// <param name="targetPath">可执行文件路径</param>
-        /// <param name="menuName">程序菜单中子菜单名称，为空则不创建子菜单</param>
+        /// <param name="targetPath">Path to the executable.</param>
+        /// <param name="menuName">Start menu subgroup. Leave empty to skip creating a subgroup.</param>
         /// <returns></returns>
         public void CreateProgramsShortcut(string targetPath)
         {

@@ -52,7 +52,7 @@ public partial class MainWindow : ChildWindow
             InstallProgress = 10;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(config.RequestTimeoutSeconds));
-            // 仅访问配置或清单指定的地址。
+            // Only access URLs specified in the configuration or update manifest.
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
             var updates = new UpdateManifestClient(client);
             var manifest = await updates.ReadAsync(config.VersionManifestUrl, timeout.Token);
@@ -80,7 +80,7 @@ public partial class MainWindow : ChildWindow
             await updates.DownloadAsync(manifest, downloadedFile, timeout.Token);
             InstallProgress = 100;
             cancellation.Token.ThrowIfCancellationRequested();
-            // 版本及安装登记交由完整安装包更新，下载成功不等于安装成功。
+            // The installer updates the version and registration after installation succeeds.
             _ = Process.Start(new ProcessStartInfo(downloadedFile) { UseShellExecute = true })
                 ?? throw new InvalidOperationException("无法启动更新安装包。");
             installerStarted = true;

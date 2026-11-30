@@ -12,7 +12,7 @@ using System.Windows.Media.Animation;
 namespace UpdateProgramWPF.WindowsBase
 {
     /// <summary>
-    /// 子窗体模板
+    /// Child window template
     /// </summary>
     public class ChildWindow : Window, INotifyPropertyChanged
     {
