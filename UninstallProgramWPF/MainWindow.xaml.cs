@@ -1,4 +1,4 @@
-﻿using UninstallProgramWPF.WindowsBase;
+using UninstallProgramWPF.WindowsBase;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -29,7 +29,7 @@ namespace UninstallProgramWPF
         {
             InitializeComponent();
             this.DataContext = this;
-            Title = "卸载 " + LocalUnInstallTesting.DisplayName;
+            Title = "Uninstall " + LocalUnInstallTesting.DisplayName;
         }
         public string ProductDisplayName => LocalUnInstallTesting.DisplayName;
         BackgroundWorker worker = new BackgroundWorker();
@@ -74,7 +74,7 @@ namespace UninstallProgramWPF
                 if (args.Error != null)
                 {
                     IsVisiableProgress = false;
-                    MessageBox.Show(args.Error.Message, "卸载失败");
+                    MessageBox.Show(args.Error.Message, "Uninstall failed");
                 }
             };
         }

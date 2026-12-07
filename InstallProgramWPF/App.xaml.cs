@@ -1,4 +1,4 @@
-﻿using InstallProgramWPF.Config;
+using InstallProgramWPF.Config;
 using InstallProgramWPF.Helpers;
 using InstallProgramWPF.Models;
 using System;
@@ -65,7 +65,7 @@ namespace InstallProgramWPF
             Process process = RuningInstance();
             if (process != null)
             {
-                MessageBox.Show("安装程序已启动", "安装程序");
+                MessageBox.Show("The installer is already running.", "Installer");
                 Environment.Exit(-1);
             }
             AppDomain.CurrentDomain.UnhandledException -= CurrentDomain_UnhandledException;
@@ -77,12 +77,13 @@ namespace InstallProgramWPF
             Mutex singleInstanceWatcher = new Mutex(false, mutexName, out createdNew);
             if (!createdNew)
             {
-                MessageBox.Show("安装程序已启动");
+                MessageBox.Show("The installer is already running.");
                 Environment.Exit(-1);
             }
             Assembly assm = Assembly.GetExecutingAssembly();
-            Stream istr = assm.GetManifestResourceStream("InstallProgramWPF.InstallerProductInfo.json");
-            System.IO.StreamReader sr = new System.IO.StreamReader(istr);
+            using Stream istr = assm.GetManifestResourceStream("InstallProgramWPF.ProductConfiguration")
+                ?? throw new InvalidDataException("The installer is missing its embedded product configuration.");
+            using var sr = new System.IO.StreamReader(istr);
             string json = sr.ReadToEnd();
             SystemConfig.RegeditInfo = JsonHelper.Deserialize<RegeditInfoModel>(json);
             
@@ -99,7 +100,7 @@ namespace InstallProgramWPF
                 System.Diagnostics.Process[] p1 = System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(SystemConfig.RegeditInfo.StartExe));
                 if (p1 != null && p1.Count() > 0)
                 {
-                    MessageBox.Show("请退出正在运行的“" + SystemConfig.RegeditInfo.DisplayName + "”程序");
+                    MessageBox.Show("Please close " + SystemConfig.RegeditInfo.DisplayName + " before continuing.");
                     Environment.Exit(0);
                 }
             }
@@ -107,7 +108,7 @@ namespace InstallProgramWPF
             System.Diagnostics.Process[] p2 = System.Diagnostics.Process.GetProcessesByName(SystemConfig.RegeditInfo.MainProgram);
             if (p2 != null && p2.Count() > 0)
             {
-                MessageBox.Show("请退出正在运行的"+ SystemConfig.RegeditInfo.MainProgram + "程序");
+                MessageBox.Show("Please close " + SystemConfig.RegeditInfo.MainProgram + " before continuing.");
                 Environment.Exit(0);
             }
         }

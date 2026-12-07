@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using ProgramConfiguration;
 using System.Collections.Generic;
@@ -95,17 +95,17 @@ namespace UpdateProgramWPF
                 if (uninstallKey == null)
                 {
                     key.Close();
-                    throw new InvalidOperationException("找不到此产品的安装信息，请先安装程序。");
+                    throw new InvalidOperationException("Installation information was not found. Install the application first.");
                 }
                 Version = uninstallKey.GetValue("DisplayVersion").ToString();
                 InstallPath = uninstallKey.GetValue("InstallLocation").ToString();
                 if (string.IsNullOrWhiteSpace(InstallPath))
                 {
-                    throw new InvalidOperationException("产品安装目录为空。");
+                    throw new InvalidOperationException("The product installation directory is empty.");
                 }
                 if (!Path.TrimEndingDirectorySeparator(Path.GetFullPath(InstallPath)).Equals(
                         Path.TrimEndingDirectorySeparator(App.InstallDirectory), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("更新程序所在目录与产品安装目录不一致。");
+                    throw new InvalidDataException("The updater directory does not match the registered installation directory.");
                 InstallGuid = uninstallKey.GetValue("InstallGuid").ToString();
                 UpdateDate = uninstallKey.GetValue("InstallDateTime").ToString();
                 uninstallKey.Close();
@@ -114,7 +114,7 @@ namespace UpdateProgramWPF
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("读取安装信息失败：" + ex.Message, ex);
+                throw new InvalidOperationException("Could not read installation information: " + ex.Message, ex);
             }
         }
         public static void RecordVersion(string version)
@@ -122,7 +122,7 @@ namespace UpdateProgramWPF
             using var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,
                 Is64Bit() ? RegistryView.Registry64 : RegistryView.Registry32);
             using var entry = hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + sFingerPrint, true)
-                ?? throw new InvalidOperationException("找不到此产品的安装信息。");
+                ?? throw new InvalidOperationException("Installation information was not found.");
             entry.SetValue("DisplayVersion", version);
         }
     }

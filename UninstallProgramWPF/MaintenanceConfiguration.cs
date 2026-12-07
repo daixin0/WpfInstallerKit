@@ -15,10 +15,10 @@ public abstract class ProductProgramOptions
         ConfigurationJson.ValidateName(DisplayName);
         ConfigurationJson.ValidateName(MainProgram);
         if (MainProgram.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("MainProgram 填写进程名，不包含 .exe。");
+            throw new ArgumentException("Set MainProgram to the process name without .exe.");
         ArgumentNullException.ThrowIfNull(RegistryTag);
         if (RegistryTag.IndexOfAny(['\\', '/', '{', '}']) >= 0)
-            throw new ArgumentException("RegistryTag 不能包含路径分隔符或花括号。");
+            throw new ArgumentException("RegistryTag must not contain path separators or braces.");
     }
 
     public string GetRegistryKeyName(string uuid, string bios) => string.IsNullOrWhiteSpace(RegistryTag)
@@ -58,7 +58,7 @@ public static class ConfigurationJson
     public static T Parse<T>(string json) where T : ProductProgramOptions
     {
         var options = JsonSerializer.Deserialize<T>(json, Options)
-            ?? throw new InvalidDataException("程序配置不能为空。");
+            ?? throw new InvalidDataException("The application configuration is empty.");
         options.Validate();
         return options;
     }
@@ -69,14 +69,14 @@ public static class ConfigurationJson
         if (allowEmpty && name.Length == 0) return;
         if (string.IsNullOrWhiteSpace(name) || name is "." or ".." ||
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.') || name.EndsWith(' '))
-            throw new ArgumentException($"必须提供单个有效名称，不能包含路径：{name}");
+            throw new ArgumentException($"Enter a single valid name without a path: {name}");
     }
 
     public static Uri RequireHttps(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
             !string.IsNullOrEmpty(uri.UserInfo))
-            throw new ArgumentException("更新地址必须是无用户名密码的完整 HTTPS 地址。");
+            throw new ArgumentException("The update URL must be an absolute HTTPS URL without embedded credentials.");
         return uri;
     }
 }

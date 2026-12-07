@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -18,7 +18,7 @@ namespace UninstallProgramWPF
             try { _ = LocalUnInstallTesting.Configuration; }
             catch (Exception exception)
             {
-                MessageBox.Show(exception.GetBaseException().Message, "卸载程序配置错误");
+                MessageBox.Show(exception.GetBaseException().Message, "Uninstaller configuration error");
                 Shutdown(1);
                 return;
             }
@@ -33,7 +33,7 @@ namespace UninstallProgramWPF
             System.Diagnostics.Process[] p = System.Diagnostics.Process.GetProcessesByName(LocalUnInstallTesting.MainProgram);
             if (p != null && p.Count() > 0)
             {
-                MessageBox.Show("请退出正在运行的“" + LocalUnInstallTesting.DisplayName + "”程序后再卸载");
+                MessageBox.Show("Please close " + LocalUnInstallTesting.DisplayName + " before uninstalling.");
                 Environment.Exit(0);
             }
         }

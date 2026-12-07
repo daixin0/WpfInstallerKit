@@ -1,40 +1,46 @@
-# 安装包构建工具
+# Installer build tool
 
-`ContinuousDeliveryMainProgram` 以现有程序目录为输入，生成 Windows x64 安装器。打包前准备好产品文件，构建工具会向该目录写入供更新器和卸载器读取的配置。
+`ContinuousDeliveryMainProgram` packages a prebuilt application as a Windows x64 installer. The tool writes the updater and uninstaller configurations to the application's payload directory before packaging it.
 
-## 为另一个产品生成安装器
+## Configure a product
 
-将 [installer-build.example.json](installer-build.example.json) 和 [InstallerProductInfo.json](InstallerProductInfo.json) 复制到本目录并按产品命名，例如 `installer-build.demo.json` 和 `DemoProduct.json`。将前者的 `ConfigPath` 指向后者。构建配置中的相对路径以配置文件所在目录为基准，WPF 安装模板使用其相邻目录中的 `InstallProgramWPF/InstallProgramWPF.csproj`。
+Set the payload directory in the [build configuration](Config/installer-build.example.json) and enter the product details in the [product configuration](Config/InstallerProductInfo.json). Building or publishing the tool copies both JSON files next to its executable. Set `Resources.ConfigFileName` to the product configuration filename. The tool reads that file from the executable directory and embeds its contents in the installer. Relative paths in a custom build configuration resolve against the directory containing that configuration file.
 
-| 构建字段 | 填写内容 |
+| Build setting | Value |
 | --- | --- |
-| `PayloadDirectory` | 已编译好的业务程序目录，与安装项目和安装包输出目录分开 |
-| `Resources.IconFileName`、`Resources.LogoFileName` | 待打包目录根部的 ICO 和 PNG 文件名 |
-| `Resources.ExcludedExtensions` | 跳过的文件扩展名，示例为 `.pdb` 和 `.log` |
-| `Project.AssemblyName` | 最终安装器的文件名，省略扩展名 |
+| `PayloadDirectory` | Directory containing the prebuilt application. Keep it separate from the installer project and the installer output directory. |
+| `Resources.ConfigFileName` | Product JSON filename, such as `InstallerProductInfo.json`. Place it in `Config/` so the build copies it next to the tool. |
+| `Resources.IconFileName`, `Resources.LogoFileName` | Names of the ICO and PNG files at the root of the payload directory. |
+| `Resources.ExcludedExtensions` | File extensions to skip. The example excludes `.pdb` and `.log`. |
+| `Project.AssemblyName` | Installer filename without the extension. |
 
-从仓库根目录运行：
+Run the build tool from the repository root.
 
 ```powershell
-dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram.csproj -c Release -- ContinuousDeliveryMainProgram/installer-build.demo.json
+dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram.csproj -c Release -- ContinuousDeliveryMainProgram/Config/installer-build.example.json
 ```
 
-省略最后的配置参数会使用本目录的 WPF 示例。可以在控制台查看 MSBuild 日志。
+Omit the final `--` and configuration path to use `installer-build.example.json` next to the executable. The tool prints the MSBuild log to the console.
 
-## 维护程序的构建顺序
+When migrating an older build configuration, remove `UIFramework` and replace `ConfigPath` with `Resources.ConfigFileName`. The tool uses the WPF installer project for every product.
 
-构建工具先将卸载器和更新器分别发布为依赖 .NET 10 桌面运行时的单文件 EXE，再复制到待打包目录。各程序的 .deps.json 和 .runtimeconfig.json 已嵌入 EXE。打包工具会清理待打包目录中这两个程序以前生成的同名配置文件，然后收集安装资源并发布安装器。
+## Package the updater and uninstaller
 
-## 发布增量更新
+The tool first publishes the uninstaller and updater as single-file executables that require the .NET 10 Desktop Runtime. It copies the published files into the payload directory. Each executable includes its own `.deps.json` and `.runtimeconfig.json`. The tool removes any older standalone copies of those files for the two maintenance programs, collects the installation resources, and publishes the installer.
 
-先从 `InstallProgramWPF/Resources/Payload` 按相对路径上传清单中列出的文件，再将 `Output/UpdateManifest.json` 发布到 `Updater.VersionManifestUrl` 指定的 HTTP 或 HTTPS 地址。
+Set `ControlPanelDisplayName` when enabling maintenance features. Use `Uninstaller.PreservedDirectories` to specify the top-level directories to keep during a normal uninstall. Omitting the `Updater` or `Uninstaller` section, or setting it to `null`, skips generation of its corresponding JSON file. When reusing a payload directory, check for older executables and JSON files. Any existing files that pass the packaging filters are included.
 
-清单包含 `releaseVersion` 和 `files`，每项包含 `path` 和 `sha256`。安装器同时释放同一份 UpdateManifest.json。版本、本地清单或实际文件有差异时会提示更新。确认后，更新器只下载缺失或哈希不同的文件，只删除旧本地清单中存在而服务端已移除的文件，保留两份清单均未列出的文件，并逐字节同步本地清单。旧版安装缺少本地清单时，首次同步只补齐或替换服务端清单中的文件。更新器从安装目录旁的工作副本运行，以便替换自身。`Uninstaller.PreservedDirectories` 指定常规卸载保留的一级目录。启用维护功能时须填写 `ControlPanelDisplayName`。
+## Publish an incremental update
 
-省略某个维护节点或设为 `null` 会跳过对应 JSON 的生成。如果复用已有的待打包目录，请同步检查里面已有的 EXE 和 JSON，符合打包规则的旧文件也会进入安装包。
+1. Upload each file listed in `Output/UpdateManifest.json` from `InstallProgramWPF/Resources/Payload`. Preserve its path relative to the manifest URL.
+2. Once the files are available, publish the manifest at the HTTP or HTTPS address configured in `Updater.VersionManifestUrl`.
 
-## 查看构建结果
+The manifest contains a `releaseVersion` and a `files` list. Each entry has a `path` and a `sha256` hash. The installer places a copy of this manifest in the installation directory. A difference in the installed version, local manifest, or installed files triggers an update prompt.
 
-- 待打包目录中的 `UpdaterConfig.json`、`UninstallerConfig.json` 随安装文件一起释放。
-- `InstallProgramWPF/Resources/Payload` 保存本次收集的程序文件。`Resources/Generated` 保存图标、产品信息、资源清单和 MSBuild 配置。
-- 最终 EXE 位于仓库根目录的 `Output`，安装器的编译文件位于 `InstallProgramWPF/obj/InstallerBuild`。准备好资源后，在 Visual Studio 中生成安装器项目也会触发单文件发布。
+After confirmation, the updater downloads missing files and replaces files whose hashes differ. It deletes a file only if the previous local manifest lists it and the server manifest has removed it. Files outside both manifests are preserved. The updater saves an exact copy of the server manifest locally. For older installations without a local manifest, the first update repairs the server-listed files and skips deletion. The updater runs from a working copy beside the installation directory so it can replace its own executable.
+
+## Locate the build outputs
+
+- The installer deploys `UpdaterConfig.json` and `UninstallerConfig.json` from the payload directory alongside the application files when present.
+- `InstallProgramWPF/Resources/Payload` holds the application files collected for packaging. `InstallProgramWPF/Resources/Generated` holds the icon, product information, manifests, and generated MSBuild configuration.
+- The final installer executable is in the repository's `Output` directory. Intermediate installer build files are in `InstallProgramWPF/obj/InstallerBuild`. Once the resources are ready, building the installer project in Visual Studio also triggers single-file publishing.

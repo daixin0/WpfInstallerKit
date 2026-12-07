@@ -1,4 +1,4 @@
-﻿using InstallProgramWPF.Config;
+using InstallProgramWPF.Config;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
@@ -36,7 +36,7 @@ namespace InstallProgramWPF.Helpers
             }
             catch (Exception ex)
             {
-                MessageBox.Show("读取之前的版本注册表失败：" + ex.Message);
+                MessageBox.Show("Could not read the previous version's registry entry: " + ex.Message);
                 return "";
             }
         }
@@ -51,12 +51,12 @@ namespace InstallProgramWPF.Helpers
             progress(25);
             if (!string.IsNullOrWhiteSpace(installPath))
             {
-                MessageBox.Show("检测到存在旧版本的插件，需要先卸载，请在弹出的窗体中点击“卸载程序”。");
+                MessageBox.Show("Uninstall the previous version of the add-in first. Select Uninstall in the window that opens.");
                 runner.Run(installPath, "cmd", "/C " + SystemConfig.RegeditInfo.UninstallExe);
                 progress(30);
                 if (!string.IsNullOrWhiteSpace(GetBeforeRegeditInfo()))
                 {
-                    MessageBox.Show("未卸载旧版本插件，程序退出。");
+                    MessageBox.Show("The previous add-in is still installed. Setup will exit.");
                     Environment.Exit(0);
                 }
                 progress(35);

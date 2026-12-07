@@ -9,22 +9,22 @@ internal static class MaintenanceConfigurationWriter
     public static void Write(InstallerBuildOptions options)
     {
         var configs = new Dictionary<string, ProductProgramOptions>();
-        using var product = JsonDocument.Parse(File.ReadAllText(options.ConfigPath), new JsonDocumentOptions
+        using var product = JsonDocument.Parse(File.ReadAllText(options.ProductInfoPath), new JsonDocumentOptions
         {
             CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true
         });
         if (ReadOptions<UninstallerOptions>("Uninstaller", "StartMenuGroupName", "UninstallShortcutName") is { } uninstaller)
         {
             if (ProductValue("UninstallExe") != "UninstallProgramWPF.exe")
-                throw new InvalidDataException("生成卸载器时，InstallerProductInfo.UninstallExe 必须为 UninstallProgramWPF.exe。");
+                throw new InvalidDataException("Set UninstallExe to UninstallProgramWPF.exe in the product configuration when building the uninstaller.");
             if (string.IsNullOrWhiteSpace(ProductValue("ControlPanelDisplayName")))
-                throw new InvalidDataException("卸载器需要安装注册信息，ControlPanelDisplayName 不能为空。");
+                throw new InvalidDataException("The uninstaller requires a registered installation. Set ControlPanelDisplayName.");
             configs.Add("UninstallerConfig.json", uninstaller);
         }
         if (ReadOptions<UpdaterOptions>("Updater", "StartExe") is { } updater)
         {
             if (string.IsNullOrWhiteSpace(ProductValue("ControlPanelDisplayName")))
-                throw new InvalidDataException("更新器需要安装注册信息，ControlPanelDisplayName 不能为空。");
+                throw new InvalidDataException("The updater requires a registered installation. Set ControlPanelDisplayName.");
             configs.Add("UpdaterConfig.json", updater);
         }
         foreach (var (fileName, configuration) in configs)
@@ -41,12 +41,12 @@ internal static class MaintenanceConfigurationWriter
             if (!product.RootElement.TryGetProperty(section, out var settings) || settings.ValueKind == JsonValueKind.Null)
                 return null;
             if (settings.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException($"{section} 必须为对象或 null。");
+                throw new InvalidDataException($"{section} must be an object or null.");
             var fields = settings.EnumerateObject().ToDictionary(field => field.Name, field => field.Value);
             foreach (var name in new[] { "DisplayName", "MainProgram", "RegistryTag" }.Concat(extraFields))
             {
                 if (!fields.TryAdd(name, product.RootElement.GetProperty(name)))
-                    throw new InvalidDataException($"{section}.{name} 请统一在产品配置的顶层填写。");
+                    throw new InvalidDataException($"Specify {name} at the top level of the product configuration instead of {section}.{name}.");
             }
             return ConfigurationJson.Parse<T>(JsonSerializer.Serialize(fields));
         }

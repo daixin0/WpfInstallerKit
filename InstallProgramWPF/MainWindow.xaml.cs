@@ -1,4 +1,4 @@
-﻿using InstallProgramWPF.Config;
+using InstallProgramWPF.Config;
 using InstallProgramWPF.Helpers;
 using InstallProgramWPF.WindowsBase;
 using System;
@@ -64,7 +64,7 @@ namespace InstallProgramWPF
         }
 
 
-        #region 配置初始化
+        #region Configuration initialization
 
         private string _installPath;
 
@@ -135,8 +135,7 @@ namespace InstallProgramWPF
 
         private void btnUserAgreement_Click(object sender, RoutedEventArgs e)
         {
-            //CurrentSetupState = SetupState.Agreement;
-
+            CurrentSetupState = SetupState.Agreement;
         }
 
         private void ChildWindow_Loaded(object sender, RoutedEventArgs e)
@@ -148,7 +147,7 @@ namespace InstallProgramWPF
             }
             catch (Exception exception)
             {
-                MessageBox.Show(exception.Message, "安装包错误");
+                MessageBox.Show(exception.Message, "Installer error");
                 Close();
                 return;
             }
@@ -167,7 +166,7 @@ namespace InstallProgramWPF
                 string hard = HardwareEnvironmentalTesting.GetHardDisk(RequiredDiskGb);
                 if (string.IsNullOrWhiteSpace(hard))
                 {
-                    MessageBox.Show("无满足安装条件的盘符。");
+                    MessageBox.Show("No drive meets the installation requirements.");
                     return;
                 }
                 install = hard + SystemConfig.RegeditInfo.DefaultInstallPath;
@@ -178,7 +177,7 @@ namespace InstallProgramWPF
                 string hard = HardwareEnvironmentalTesting.GetHardDisk(RequiredDiskGb);
                 if (string.IsNullOrWhiteSpace(hard))
                 {
-                    MessageBox.Show("无满足安装条件的盘符。");
+                    MessageBox.Show("No drive meets the installation requirements.");
                     return;
                 }
                 gbSize = HardwareEnvironmentalTesting.GetHardDiskFreeSpace(hard.Substring(0, 1));
@@ -215,7 +214,7 @@ namespace InstallProgramWPF
         {
             var dialog = new Microsoft.Win32.OpenFolderDialog
             {
-                Title = "选择安装文件夹",
+                Title = "Select installation folder",
                 InitialDirectory = InstallPath,
                 Multiselect = false
             };
@@ -261,14 +260,14 @@ namespace InstallProgramWPF
             {
                 if (!IsValidPath(InstallPath))
                 {
-                    MessageBox.Show("安装路径无效。");
+                    MessageBox.Show("Invalid installation path.");
                     return;
                 }
                 double gbSize = HardwareEnvironmentalTesting.GetHardDiskFreeSpace(InstallPath.Substring(0, 1));
                 DiskSize = gbSize.ToString("f2") + "G";
                 if (gbSize < RequiredDiskGb)
                 {
-                    MessageBox.Show($"磁盘空间不足，需要 {RequiredDiskSize}。");
+                    MessageBox.Show($"Insufficient disk space. Required: {RequiredDiskSize}.");
                     return;
                 }
 
@@ -279,13 +278,13 @@ namespace InstallProgramWPF
                     var warning = PayloadRuntimeCheck.GetWarning(executable);
                     if (warning is not null)
                     {
-                        MessageBox.Show(warning, "运行环境提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                        MessageBox.Show(warning, "Runtime requirements", MessageBoxButton.OK, MessageBoxImage.Information);
                         return;
                     }
                 }
                 catch (Exception exception)
                 {
-                    MessageBox.Show("无法检测运行环境：" + exception.Message, "运行环境提示");
+                    MessageBox.Show("Could not detect the runtime: " + exception.Message, "Runtime requirements");
                     return;
                 }
 
@@ -317,7 +316,7 @@ namespace InstallProgramWPF
             worker.ReportProgress(2);
 
             worker.ReportProgress(10);
-            InstallProgressDesc = "正在检测"+ SystemConfig.RegeditInfo.MainProgram + "相关程序是否开启...";
+            InstallProgressDesc = "Checking whether "+ SystemConfig.RegeditInfo.MainProgram + " is running...";
             if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.StartExe))
             {
                 Process[] p1 = Process.GetProcessesByName(System.IO.Path.GetFileNameWithoutExtension(SystemConfig.RegeditInfo.StartExe));
@@ -334,12 +333,12 @@ namespace InstallProgramWPF
             worker.ReportProgress(15);
             if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.ControlPanelDisplayName))
             {
-                InstallProgressDesc = "正在检测和卸载旧版本安装程序...";
+                InstallProgressDesc = "Checking for and uninstalling the previous version...";
                 uninstallOldProgram.StartUninstallOldProgram(new Action<int>((progress) =>
                 {
                     worker.ReportProgress(progress);
                 }));
-                InstallProgressDesc = "等待旧版本程序卸载完成...";
+                InstallProgressDesc = "Waiting for the previous version to finish uninstalling...";
                 int count = 0;
                 while (Directory.Exists(InstallPath) && Directory.GetFileSystemEntries(InstallPath).Length > 0)
                 {
@@ -351,13 +350,13 @@ namespace InstallProgramWPF
                 }
                 if (Directory.Exists(InstallPath) && Directory.GetFileSystemEntries(InstallPath).Length > 0)
                 {
-                    MessageBox.Show("请选择一个空文件夹。");
+                    MessageBox.Show("Select an empty folder.");
                     Environment.Exit(0);
                 }
             }
             
             worker.ReportProgress(40);
-            InstallProgressDesc = "正在安装...";
+            InstallProgressDesc = "Installing...";
             CrateInstallProgramInfo crateInstallProgramInfo = new CrateInstallProgramInfo();
             bool result = crateInstallProgramInfo.StartInstallProgram(InstallPath, new Action<int>((progress) =>
               {

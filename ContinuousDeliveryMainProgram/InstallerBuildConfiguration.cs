@@ -9,8 +9,7 @@ public static class InstallerBuildConfiguration
     {
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter<InstallerUIFramework>(allowIntegerValues: false) }
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
     /// <summary>Accepts line and block comments. Input paths are relative to the configuration file.</summary>
@@ -18,11 +17,9 @@ public static class InstallerBuildConfiguration
     {
         var fullPath = Path.GetFullPath(path);
         var options = JsonSerializer.Deserialize<InstallerBuildOptions>(File.ReadAllText(fullPath), JsonOptions)
-            ?? throw new InvalidDataException("构建配置不能为空。");
+            ?? throw new InvalidDataException("The build configuration is empty.");
         var directory = Path.GetDirectoryName(fullPath)!;
-        options.ConfigurationDirectory = directory;
         options.PayloadDirectory = Resolve(options.PayloadDirectory);
-        options.ConfigPath = Resolve(options.ConfigPath);
         Validate(options);
         return options;
 
@@ -49,7 +46,7 @@ public static class InstallerBuildConfiguration
         var installerDirectory = Path.GetDirectoryName(projectPath)!;
         if (ContainsDirectory(payloadDirectory, installerDirectory) || ContainsDirectory(installerDirectory, payloadDirectory) ||
             ContainsDirectory(payloadDirectory, options.GetOutputDirectory()))
-            throw new ArgumentException("PayloadDirectory 必须独立于安装项目，且不能包含安装程序发布目录。");
+            throw new ArgumentException("PayloadDirectory must be separate from the installer project and must not contain the publish directory.");
 
         var resources = options.Resources;
         string[] names = [InstallerProjectRules.ResourceDirectoryName, InstallerProjectRules.ManifestFileName, resources.ConfigFileName,
@@ -57,14 +54,14 @@ public static class InstallerBuildConfiguration
         foreach (var name in names)
             ValidateName(name);
         if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
-            throw new ArgumentException("资源目录和生成文件的名称不能重复。");
+            throw new ArgumentException("Resource directory and generated file names must be unique.");
         string[] reserved = ["bin", "obj", Path.GetFileName(projectPath)];
         if (names.Any(name => reserved.Contains(name, StringComparer.OrdinalIgnoreCase)))
-            throw new ArgumentException("资源名称不能占用项目文件、bin 或 obj。");
+            throw new ArgumentException("Resource names must not conflict with the project file, bin, or obj.");
         ArgumentNullException.ThrowIfNull(resources.ExcludedExtensions);
         if (resources.ExcludedExtensions.Any(extension => string.IsNullOrWhiteSpace(extension) ||
                 !extension.StartsWith('.') || extension.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
-            throw new ArgumentException("ExcludedExtensions 中每项必须是以点开头的扩展名，例如 .pdb。");
+            throw new ArgumentException("Each ExcludedExtensions entry must start with a period, for example .pdb.");
     }
 
     private static bool ContainsDirectory(string parent, string child) =>
@@ -76,10 +73,6 @@ public static class InstallerBuildConfiguration
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
             name.EndsWith('.') || name.EndsWith(' '))
-            throw new ArgumentException($"必须提供有效的单个文件或目录名称，不能包含路径：{name}");
+            throw new ArgumentException($"Enter a valid file or directory name without a path: {name}");
     }
 }
-
-
-
-

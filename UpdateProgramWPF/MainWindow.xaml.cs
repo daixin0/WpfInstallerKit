@@ -15,7 +15,7 @@ public partial class MainWindow : ChildWindow
     {
         InitializeComponent();
         DataContext = this;
-        Title = "更新 " + ProductDisplayName;
+        Title = "Update " + ProductDisplayName;
         Closed += (_, _) => cancellation.Cancel();
     }
 
@@ -36,7 +36,7 @@ public partial class MainWindow : ChildWindow
         var config = LocalUpdateTesting.Configuration;
         if (string.IsNullOrWhiteSpace(config.VersionManifestUrl))
         {
-            MessageBox.Show(this, "尚未配置更新服务，请在 UpdaterConfig.json 中填写 VersionManifestUrl。", "更新提示");
+            MessageBox.Show(this, "No update service is configured. Set VersionManifestUrl in UpdaterConfig.json.", "Software update");
             return;
         }
         string? stage = null;
@@ -47,7 +47,7 @@ public partial class MainWindow : ChildWindow
             CurrentVersion = LocalUpdateTesting.Version;
             UpdateDateTime = LocalUpdateTesting.UpdateDate;
             if (!Version.TryParse(CurrentVersion, out var installedVersion))
-                throw new InvalidDataException("已安装程序的版本号无效。");
+                throw new InvalidDataException("The installed version number is invalid.");
             IsVisiableProgress = true;
             InstallProgress = 10;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
@@ -56,7 +56,7 @@ public partial class MainWindow : ChildWindow
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
             var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(LocalUpdateTesting.InstallPath));
             if (Directory.GetParent(root) is null || File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidDataException("安装目录无效。");
+                throw new InvalidDataException("Invalid installation directory.");
             using var updateLock = new FileStream(Path.Combine(AppContext.BaseDirectory, "update.lock"),
                 FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
             var updates = new UpdateManifestClient(client, config.VersionManifestUrl);
@@ -68,7 +68,7 @@ public partial class MainWindow : ChildWindow
             var manifestPath = Path.Combine(root, "UpdateManifest.json");
             var localInfo = new FileInfo(manifestPath);
             if (localInfo.LinkTarget != null || (localInfo.Exists && localInfo.Attributes.HasFlag(FileAttributes.ReparsePoint)) || Directory.Exists(manifestPath))
-                throw new InvalidDataException("本地更新清单路径无效。");
+                throw new InvalidDataException("Invalid local update manifest path.");
             var localContent = localInfo.Exists ? await File.ReadAllBytesAsync(manifestPath, cancellation.Token) : null;
             var expected = manifest.files.Select(file => file.LocalPath(root))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -79,16 +79,16 @@ public partial class MainWindow : ChildWindow
             if (Version.Parse(manifest.releaseVersion) == installedVersion && changes.Count == 0 && extras.Count == 0 && !writeManifest)
             {
                 InstallProgress = 100;
-                MessageBox.Show(this, "当前已是最新版本。", "更新提示");
+                MessageBox.Show(this, "You already have the latest version.", "Software update");
                 return;
             }
-            if (MessageBox.Show(this, $"目标版本 {manifest.releaseVersion}，需要下载 {changes.Count} 个文件、删除 {extras.Count} 个已从清单移除的文件，并同步本地清单。是否继续？",
-                    "更新确认", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, $"Update to {manifest.releaseVersion}? This will download {changes.Count} files, remove {extras.Count} retired files, and synchronize the local manifest.",
+                    "Confirm update", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             var running = Process.GetProcessesByName(config.MainProgram);
             try
             {
                 if (running.Length > 0)
-                    throw new InvalidOperationException($"请关闭 {ProductDisplayName} 后重新运行更新程序。");
+                    throw new InvalidOperationException($"Close {ProductDisplayName} and run the updater again.");
             }
             finally { foreach (var process in running) process.Dispose(); }
             stage = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
@@ -147,10 +147,10 @@ public partial class MainWindow : ChildWindow
                     undo.Push(() => { if (backup is null) File.Delete(target); else File.Move(backup, target, true); });
                 }
                 if (retired.Any(File.Exists) || !File.ReadAllBytes(manifestPath).SequenceEqual(content))
-                    throw new IOException("安装目录在更新期间发生变化。");
+                    throw new IOException("The installation directory changed during the update.");
                 foreach (var file in manifest.files)
                     if (!await file.MatchesAsync(file.LocalPath(root), cancellation.Token))
-                        throw new IOException("更新后文件校验失败：" + file.path);
+                        throw new IOException("Post-update verification failed: " + file.path);
                 LocalUpdateTesting.RecordVersion(manifest.releaseVersion);
             }
             catch
@@ -161,16 +161,16 @@ public partial class MainWindow : ChildWindow
                 throw;
             }
             InstallProgress = 100;
-            MessageBox.Show(this, "更新完成。", "更新提示");
+            MessageBox.Show(this, "Update complete.", "Software update");
             Close();
         }
         catch (OperationCanceledException)
         {
-            if (!cancellation.IsCancellationRequested) MessageBox.Show(this, "更新请求超时，请稍后重试。", "更新提示");
+            if (!cancellation.IsCancellationRequested) MessageBox.Show(this, "The update request timed out. Try again later.", "Software update");
         }
         catch (Exception exception)
         {
-            if (!cancellation.IsCancellationRequested) MessageBox.Show(this, exception.Message, "更新失败");
+            if (!cancellation.IsCancellationRequested) MessageBox.Show(this, exception.Message, "Update failed");
         }
         finally
         {

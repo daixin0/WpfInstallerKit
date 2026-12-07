@@ -3,14 +3,12 @@ namespace ContinuousDeliveryMainProgram;
 /// <summary>Build settings. Paths are relative to the configuration file and MSBuild expressions are preserved.</summary>
 public sealed class InstallerBuildOptions
 {
-    public InstallerUIFramework UIFramework { get; set; } = InstallerUIFramework.Wpf;
-    internal string ConfigurationDirectory { get; set; } = Directory.GetCurrentDirectory();
 
-    /// <summary>Selects the installer project by UI framework. Direct callers default to the current directory.</summary>
+    /// <summary>Resolves the WPF installer project.</summary>
     public string GetProjectPath() => Path.GetFullPath(
-        InstallerProjectRules.GetProjectRelativePath(UIFramework), ConfigurationDirectory);
+        InstallerProjectRules.ProjectRelativePath, AppContext.BaseDirectory);
     public required string PayloadDirectory { get; set; }
-    public required string ConfigPath { get; set; }
+    internal string ProductInfoPath => Path.Combine(AppContext.BaseDirectory, Resources.ConfigFileName);
     internal string IconPath => Path.GetFullPath(Path.Combine(PayloadDirectory, Resources.IconFileName));
     internal string LogoPath => Path.GetFullPath(Path.Combine(PayloadDirectory, Resources.LogoFileName));
     /// <summary>Uses the installer project's fixed output directory.</summary>
@@ -32,12 +30,8 @@ public sealed class InstallerProjectOptions
 
 public sealed class InstallerResourceOptions
 {
-    public string ConfigFileName { get; set; } = "InstallerProductInfo.json";
+    public string ConfigFileName { get; set; } = string.Empty;
     public string IconFileName { get; set; } = "install.ico";
     public string LogoFileName { get; set; } = "installLogo.png";
     public string[] ExcludedExtensions { get; set; } = [".pdb"];
 }
-
-
-
-

@@ -15,7 +15,7 @@ public static class InstallerPackageBuilder
         ArgumentNullException.ThrowIfNull(options);
         InstallerBuildConfiguration.Validate(options);
         RequireFile(options.GetProjectPath());
-        RequireFile(options.ConfigPath);
+        RequireFile(options.ProductInfoPath);
         RequireFile(options.IconPath);
         RequireFile(options.LogoPath);
         if (!Directory.Exists(options.PayloadDirectory))
@@ -46,7 +46,7 @@ public static class InstallerPackageBuilder
                 {
                     var relative = Path.GetRelativePath(publish, file);
                     if (!files.TryAdd(relative, file) && !FilesMatch(files[relative], file))
-                        throw new InvalidDataException($"两个维护程序需要不同版本的依赖：{relative}");
+                        throw new InvalidDataException($"The maintenance programs require different versions of the same dependency: {relative}");
                 }
             }
             foreach (var (relative, file) in files)
@@ -98,9 +98,9 @@ public static class InstallerPackageBuilder
         foreach (var argument in arguments)
             startInfo.ArgumentList.Add(argument);
 
-        Console.WriteLine($"正在生成 {Path.GetFileName(projectPath)}，MSBuild 日志如下：");
+        Console.WriteLine($"Publishing {Path.GetFileName(projectPath)}. MSBuild output follows.");
         using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("无法启动 dotnet publish。");
+            ?? throw new InvalidOperationException("Could not start dotnet publish.");
         try
         {
             await process.WaitForExitAsync(cancellationToken);
@@ -113,7 +113,7 @@ public static class InstallerPackageBuilder
         }
 
         if (process.ExitCode != 0)
-            throw new InvalidOperationException($"项目发布失败：{projectPath}，退出码：{process.ExitCode}。");
+            throw new InvalidOperationException($"Could not publish {projectPath}. Exit code: {process.ExitCode}.");
     }
 
     /// <summary>Writes resources and the manifest, replacing generated project items on subsequent runs.</summary>
@@ -127,11 +127,11 @@ public static class InstallerPackageBuilder
         var payloadDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.PayloadDirectory));
         if (!Directory.Exists(payloadDirectory))
             throw new DirectoryNotFoundException(payloadDirectory);
-        RequireFile(options.ConfigPath);
+        RequireFile(options.ProductInfoPath);
         RequireFile(options.IconPath);
         RequireFile(options.LogoPath);
         // Product information may contain comments. Embed standard JSON for DataContractJsonSerializer.
-        using var productInfo = JsonDocument.Parse(File.ReadAllText(options.ConfigPath), new JsonDocumentOptions
+        using var productInfo = JsonDocument.Parse(File.ReadAllText(options.ProductInfoPath), new JsonDocumentOptions
         {
             CommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true
@@ -141,18 +141,17 @@ public static class InstallerPackageBuilder
         if (IsInside(projectDirectory, payloadDirectory) ||
             IsInside(payloadDirectory, projectDirectory) ||
             IsInside(options.GetOutputDirectory(), payloadDirectory))
-            throw new ArgumentException("待安装文件目录必须独立于项目目录，且不能包含发布目录。");
+            throw new ArgumentException("The payload directory must be separate from the installer project and must not contain the publish directory.");
 
         var generated = Path.Combine(InstallerProjectRules.ResourceDirectoryName, "Generated");
         Directory.CreateDirectory(Path.Combine(projectDirectory, generated));
-        var generatedProject = options.UIFramework == InstallerUIFramework.Wpf;
-        var projectFile = generatedProject ? MsBuildProjectFile.Create() : MsBuildProjectFile.Load(projectPath);
-        var resourcePrefix = generatedProject ? "InstallProgramWPF." : "$(RootNamespace).";
+        var projectFile = MsBuildProjectFile.Create();
+        const string resourcePrefix = "InstallProgramWPF.";
 
         MaintenanceConfigurationWriter.Write(options);
         const string updateManifestName = "UpdateManifest.json";
         if (Directory.Exists(Path.Combine(payloadDirectory, updateManifestName)))
-            throw new InvalidDataException("UpdateManifest.json 是更新清单的保留文件名。");
+            throw new InvalidDataException("UpdateManifest.json is reserved for the update manifest.");
         var files = Directory.EnumerateFiles(payloadDirectory, "*", SearchOption.AllDirectories)
             .Where(path => !Path.GetRelativePath(payloadDirectory, path).Equals(updateManifestName, StringComparison.OrdinalIgnoreCase))
             .Where(path => !IsEnvironmentInstaller(Path.GetRelativePath(payloadDirectory, path)))
@@ -170,7 +169,7 @@ public static class InstallerPackageBuilder
             }).ToList();
 
         if (files.Select(file => file.ResourceName).Append(updateManifestName).Distinct(StringComparer.Ordinal).Count() != files.Count + 1)
-            throw new InvalidDataException("待安装文件存在重复的清单资源名称，请调整文件或目录名。");
+            throw new InvalidDataException("Duplicate resource names in the payload. Rename the conflicting files or directories.");
 
         var resources = new MsBuildItemGroup { Label = InstallerProjectRules.ResourceGroupLabel };
         var updateFiles = new List<object>();
@@ -207,12 +206,12 @@ public static class InstallerPackageBuilder
         foreach (var name in new[] { InstallerProjectRules.ManifestFileName, resourceOptions.ConfigFileName })
             resources.Items.Add(new MsBuildEmbeddedResource
             {
-                Include = EscapeMsBuild(Path.Combine(generated, name)), Metadata = [new MsBuildLogicalName { Value = resourcePrefix + (name == resourceOptions.ConfigFileName ? "InstallerProductInfo.json" : name) }]
+                Include = EscapeMsBuild(Path.Combine(generated, name)), Metadata = [new MsBuildLogicalName { Value = resourcePrefix + (name == resourceOptions.ConfigFileName ? "ProductConfiguration" : name) }]
             });
         foreach (var name in new[] { resourceOptions.IconFileName, resourceOptions.LogoFileName })
         {
-            var image = InstallerProjectRules.CreateImageResource(options.UIFramework, EscapeMsBuild(Path.Combine(generated, name)));
-            if (options.UIFramework == InstallerUIFramework.Wpf && name == resourceOptions.LogoFileName)
+            var image = new MsBuildResource { Include = EscapeMsBuild(Path.Combine(generated, name)) };
+            if (name == resourceOptions.LogoFileName)
                 image.Metadata.Add(new MsBuildLogicalName { Value = "installLogo.png" });
             resources.Items.Add(image);
         }
@@ -223,7 +222,7 @@ public static class InstallerPackageBuilder
             string.Equals(import.Project, InstallerProjectRules.LegacyResourcesImport, StringComparison.OrdinalIgnoreCase));
         project.SetGeneratedGroup(CreateProjectProperties(options, productInfo.RootElement));
         project.SetGeneratedGroup(resources);
-        projectFile.Save(generatedProject ? Path.Combine(projectDirectory, generated, "InstallerPackage.props") : projectPath);
+        projectFile.Save(Path.Combine(projectDirectory, generated, "InstallerPackage.props"));
     }
 
     private static MsBuildPropertyGroup CreateProjectProperties(InstallerBuildOptions options, JsonElement product)
@@ -238,7 +237,7 @@ public static class InstallerPackageBuilder
                 new MsBuildTargetFramework { Value = settings.TargetFramework },
                 new MsBuildNullable { Value = InstallerProjectRules.Nullable },
                 new MsBuildImplicitUsings { Value = InstallerProjectRules.ImplicitUsings },
-                new MsBuildUseWPF { Value = XmlBoolean(InstallerProjectRules.UsesWpf(options.UIFramework)) },
+                new MsBuildUseWPF { Value = "true" },
                 new MsBuildOutputPath { Value = InstallerProjectRules.OutputPath },
                 new MsBuildBaseOutputPath { Value = InstallerProjectRules.BaseOutputPath },
                 new MsBuildAppendTargetFrameworkToOutputPath { Value = XmlBoolean(InstallerProjectRules.AppendTargetFrameworkToOutputPath) },
@@ -279,7 +278,7 @@ public static class InstallerPackageBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath))
-            throw new FileNotFoundException("找不到构建输入文件。", fullPath);
+            throw new FileNotFoundException($"Build input file not found: {fullPath}", fullPath);
         return fullPath;
     }
 
@@ -303,11 +302,3 @@ public static class InstallerPackageBuilder
     private static string EscapeMsBuild(string value) =>
         Regex.Replace(value, @"[%$@();'*?]", match => $"%{(int)match.Value[0]:X2}");
 }
-
-
-
-
-
-
-
-

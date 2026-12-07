@@ -1,4 +1,4 @@
-﻿<Application x:Class="UninstallProgramWPF.App"
+<Application x:Class="UninstallProgramWPF.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:converter="clr-namespace:UninstallProgramWPF.Converters"
@@ -10,7 +10,7 @@
             <converter:BoolAsVisiableConverter x:Key="conBoolAsVisiable"></converter:BoolAsVisiableConverter>
             <converter:BoolAsVisiable2Converter x:Key="conBoolAsVisiable2"></converter:BoolAsVisiable2Converter>
             <Style TargetType="TextBlock">
-                <Setter Property="FontFamily" Value="微软雅黑"></Setter>
+                <Setter Property="FontFamily" Value="Microsoft YaHei"></Setter>
             </Style>
             <DropShadowEffect x:Key="ShadowWindow"
                       BlurRadius="15"

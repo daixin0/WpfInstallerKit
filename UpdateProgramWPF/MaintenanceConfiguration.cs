@@ -15,10 +15,10 @@ public abstract class ProductProgramOptions
         ConfigurationJson.ValidateName(DisplayName);
         ConfigurationJson.ValidateName(MainProgram);
         if (MainProgram.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("MainProgram 填写进程名，不包含 .exe。");
+            throw new ArgumentException("Set MainProgram to the process name without .exe.");
         ArgumentNullException.ThrowIfNull(RegistryTag);
         if (RegistryTag.IndexOfAny(['\\', '/', '{', '}']) >= 0)
-            throw new ArgumentException("RegistryTag 不能包含路径分隔符或花括号。");
+            throw new ArgumentException("RegistryTag must not contain path separators or braces.");
     }
 
     public string GetRegistryKeyName(string uuid, string bios) => string.IsNullOrWhiteSpace(RegistryTag)
@@ -37,12 +37,12 @@ public sealed class UpdaterOptions : ProductProgramOptions
         base.Validate();
         ConfigurationJson.ValidateName(StartExe);
         if (!StartExe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("StartExe 必须是 EXE 文件名。");
+            throw new ArgumentException("StartExe must be an executable filename ending in .exe.");
         ArgumentNullException.ThrowIfNull(VersionManifestUrl);
         if (VersionManifestUrl.Length > 0)
             ConfigurationJson.RequireHttpOrHttps(VersionManifestUrl);
         if (RequestTimeoutSeconds is < 1 or > 600)
-            throw new ArgumentException("RequestTimeoutSeconds 必须在 1–600 秒之间。");
+            throw new ArgumentException("RequestTimeoutSeconds must be between 1 and 600.");
     }
 }
 
@@ -61,7 +61,7 @@ public static class ConfigurationJson
     public static T Parse<T>(string json) where T : ProductProgramOptions
     {
         var options = JsonSerializer.Deserialize<T>(json, Options)
-            ?? throw new InvalidDataException("程序配置不能为空。");
+            ?? throw new InvalidDataException("The application configuration is empty.");
         options.Validate();
         return options;
     }
@@ -72,7 +72,7 @@ public static class ConfigurationJson
         if (allowEmpty && name.Length == 0) return;
         if (string.IsNullOrWhiteSpace(name) || name is "." or ".." ||
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.') || name.EndsWith(' '))
-            throw new ArgumentException($"必须提供单个有效名称，不能包含路径：{name}");
+            throw new ArgumentException($"Enter a single valid name without a path: {name}");
     }
 
     public static Uri RequireHttpOrHttps(string value)
@@ -80,7 +80,7 @@ public static class ConfigurationJson
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
             !string.IsNullOrEmpty(uri.UserInfo))
-            throw new ArgumentException("更新地址必须是无用户名密码的完整 HTTP 或 HTTPS 地址。");
+            throw new ArgumentException("The update URL must be an absolute HTTP or HTTPS URL without embedded credentials.");
         return uri;
     }
 }

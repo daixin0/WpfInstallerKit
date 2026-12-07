@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using ProgramConfiguration;
 using System.Collections.Generic;
@@ -19,7 +19,7 @@ namespace UninstallProgramWPF
         public static UninstallerOptions Configuration { get; } =
             ConfigurationJson.Load<UninstallerOptions>(Path.Combine(AppContext.BaseDirectory, "UninstallerConfig.json"));
 
-        #region 获取本机硬件信息
+        #region Local hardware information
         private static string _sFingerPrint;
 
         /// <summary>
@@ -115,21 +115,21 @@ namespace UninstallProgramWPF
                 if (unistallKey == null)
                 {
                     key.Close();
-                    throw new InvalidOperationException("未找到此产品的安装信息，请从已安装的目录运行卸载程序。");
+                    throw new InvalidOperationException("Installation information was not found. Run the uninstaller from the installation directory.");
                 }
                 if (unistallKey.ValueCount <= 0)
                 {
                     key.Close();
-                    throw new InvalidOperationException("产品安装信息为空，无法卸载。");
+                    throw new InvalidOperationException("The installation record is empty. Uninstallation cannot continue.");
                 }
                 SetupPath = unistallKey.GetValue("InstallLocation").ToString();
                 UnInstallExe = unistallKey.GetValue("UninstallString").ToString();
                 string currentExe = Environment.ProcessPath
-                    ?? throw new InvalidOperationException("无法确定当前卸载程序路径。");
+                    ?? throw new InvalidOperationException("Could not determine the current uninstaller path.");
                 if (!string.Equals(Path.GetFullPath(SetupPath).TrimEnd('\\'),
                         Path.GetDirectoryName(currentExe).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) ||
                     !string.Equals(Path.GetFullPath(UnInstallExe.Trim('"')), currentExe, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("注册的安装目录与当前卸载程序不匹配，已停止卸载。");
+                    throw new InvalidOperationException("The registered installation directory does not match this uninstaller. Uninstallation stopped.");
                 UnInstallExe = currentExe;
                 registryKey.DeleteSubKey(sFingerPrint);
                 unistallKey.Close();
@@ -138,16 +138,9 @@ namespace UninstallProgramWPF
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("读取或删除卸载注册信息失败：" + ex.Message, ex);
+                throw new InvalidOperationException("Could not read or remove the uninstall registry entry: " + ex.Message, ex);
             }
         }
-        //public static void DeleteCurrentExe(string currentFile,string currentPath)
-        //{
-        //    ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/C ping 1.1.1.1 -n 1 -w 1000 > Nul & Del " + currentFile + " & rd "+ currentPath);
-        //    psi.WindowStyle = ProcessWindowStyle.Hidden;
-        //    psi.CreateNoWindow = true;
-        //    Process.Start(psi);
-        //}
         public static string[] GetUninstallerFiles()
         {
             string root = Path.GetFullPath(SetupPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -209,7 +202,7 @@ namespace UninstallProgramWPF
             }
             catch (Exception ex)
             {
-                MessageBox.Show("删除文件失败：" + ex.Message);
+                MessageBox.Show("Could not delete files: " + ex.Message);
             }
         }
 

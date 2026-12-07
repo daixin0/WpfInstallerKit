@@ -5,11 +5,11 @@
   "AppIco": "ModularityIDEDemo.exe", // Path relative to the installation directory. Use the application's embedded icon.
   "ControlPanelDisplayName": "Filigree Modularity IDE Demo", // The Control Panel uninstall entry points to UninstallProgramWPF.exe.
   "Version": "1.0.0.0", // Product version used by the installer
-  "Publisher": "莓用良品科技有限公司", // Publisher name. The original executable has no CompanyName.
+  "Publisher": "Meiyong Liangpin Technology Co., Ltd.", // Publisher name. The original executable has no CompanyName.
   "DefaultInstallPath": "Filigree", // The installer adds the drive root, for example C:\Filigree
   "StartMenuGroupName": "Filigree", // Keep the desktop shortcut and Start menu group
   "UninstallExe": "UninstallProgramWPF.exe", // Filename of the existing uninstaller in the payload directory
-  "UninstallShortcutName": "卸载 Filigree", // Name of the uninstall shortcut in the Start menu
+  "UninstallShortcutName": "Uninstall Filigree", // Name of the uninstall shortcut in the Start menu
   "StartExe": "ModularityIDEDemo.exe", // Startup executable filename, including .exe
   "DisplayName": "Filigree Modularity IDE Demo", // Installer display name and application shortcut name
   "InstallGuid": "{328EB01E-3D87-42B8-80CF-18D156F56879}", // Product GUID. Keep it across versions and use a different GUID for each product.

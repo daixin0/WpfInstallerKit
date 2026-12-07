@@ -1,4 +1,4 @@
-﻿using UpdateProgramWPF.Helpers;
+using UpdateProgramWPF.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -32,13 +32,13 @@ namespace UpdateProgramWPF
                     // Run outside the payload paths so the installed updater can be replaced.
                     LocalUpdateTesting.SelectRegedit();
                     var install = System.IO.Path.TrimEndingDirectorySeparator(InstallDirectory);
-                    if (System.IO.Directory.GetParent(install) is null) throw new System.IO.IOException("安装目录不能是磁盘根目录。");
+                    if (System.IO.Directory.GetParent(install) is null) throw new System.IO.IOException("The installation directory cannot be a drive root.");
                     var cache = System.IO.Directory.CreateDirectory(install + WorkerDirectory);
                     if (cache.Attributes.HasFlag(System.IO.FileAttributes.ReparsePoint))
-                        throw new System.IO.IOException("更新工作目录无效。");
+                        throw new System.IO.IOException("Invalid updater working directory.");
                     var worker = System.IO.Path.Combine(cache.FullName, "UpdateProgramWPF.exe");
                     if (System.IO.File.Exists(worker) && System.IO.File.GetAttributes(worker).HasFlag(System.IO.FileAttributes.ReparsePoint))
-                        throw new System.IO.IOException("更新工作文件无效。");
+                        throw new System.IO.IOException("Invalid updater working file.");
                     System.IO.File.Copy(Environment.ProcessPath!, worker, true);
                     var start = new System.Diagnostics.ProcessStartInfo(worker) { UseShellExecute = false };
                     start.ArgumentList.Add("--worker");
@@ -52,7 +52,7 @@ namespace UpdateProgramWPF
                     try
                     {
                         using var parent = System.Diagnostics.Process.GetProcessById(parentId);
-                        if (!parent.WaitForExit(10000)) throw new TimeoutException("等待原更新程序退出超时。");
+                        if (!parent.WaitForExit(10000)) throw new TimeoutException("Timed out waiting for the original updater to exit.");
                     }
                     catch (ArgumentException) { /* The launcher has already exited. */ }
                 }
@@ -61,7 +61,7 @@ namespace UpdateProgramWPF
             }
             catch (Exception exception)
             {
-                MessageBox.Show(exception.GetBaseException().Message, "更新程序配置错误");
+                MessageBox.Show(exception.GetBaseException().Message, "Updater configuration error");
                 Shutdown(1);
             }
         }

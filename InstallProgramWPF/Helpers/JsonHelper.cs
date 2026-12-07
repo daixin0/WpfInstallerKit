@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -43,7 +43,7 @@ namespace InstallProgramWPF.Helpers
                 ms.Close();
                 if (obj == null)
                 {
-                    throw new NotImplementedException("序列化实体为NULL,json:" + json);
+                    throw new NotImplementedException("Deserialization returned null for JSON: " + json);
                 }
                 return (T)obj;
 

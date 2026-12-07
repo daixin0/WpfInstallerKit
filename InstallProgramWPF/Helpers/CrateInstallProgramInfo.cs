@@ -1,4 +1,4 @@
-﻿using InstallProgramWPF.Config;
+using InstallProgramWPF.Config;
 using InstallProgramWPF.Models;
 using Microsoft.Win32;
 using System;
@@ -25,38 +25,32 @@ namespace InstallProgramWPF.Helpers
             {
                 string unzipPath = setupPath.Replace('\\', '/');
                 ResourceFileHelper resourceFileHelper = new ResourceFileHelper();
-                if (resourceFileHelper.CopyAllFile(unzipPath, installProgress))
+                resourceFileHelper.CopyAllFile(unzipPath, installProgress);
+                if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.StartMenuGroupName))
                 {
-                    if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.StartMenuGroupName))
+                    CreateShortcut(setupPath);
+                    installProgress.Invoke(83);
+                    CreateProgramsShortcut(setupPath);
+                    installProgress.Invoke(86);
+                    if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.UninstallExe))
                     {
-                        CreateShortcut(setupPath);
-                        installProgress.Invoke(83);
-                        CreateProgramsShortcut(setupPath);
-                        installProgress.Invoke(86);
-                        if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.UninstallExe))
-                        {
-                            CreateProgramsUninstallShortcut(setupPath);
-                        }
-                        installProgress.Invoke(90);
+                        CreateProgramsUninstallShortcut(setupPath);
                     }
-                    if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.ControlPanelDisplayName))
-                    {
-                        AddRegedit(setupPath);
-                    }
-                    if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.RegistryKey))
-                    {
-                        AddOldRegedit(setupPath, SystemConfig.RegeditInfo.RegistryKey);
-                    }
-                    return true;
+                    installProgress.Invoke(90);
                 }
-                else
+                if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.ControlPanelDisplayName))
                 {
-                    return false;
+                    AddRegedit(setupPath);
                 }
+                if (!string.IsNullOrWhiteSpace(SystemConfig.RegeditInfo.RegistryKey))
+                {
+                    AddOldRegedit(setupPath, SystemConfig.RegeditInfo.RegistryKey);
+                }
+                return true;
             }
             catch(Exception ex)
             {
-                MessageBox.Show(ex.Message + ex.StackTrace, "安装过程异常");
+                MessageBox.Show(ex.Message + ex.StackTrace, "Installation failed");
                 return false;
             }
             
@@ -84,7 +78,7 @@ namespace InstallProgramWPF.Helpers
             }
             catch (Exception ex)
             {
-                MessageBox.Show("安装位置注册信息：" + ex.Message);
+                MessageBox.Show("Could not register the installation location: " + ex.Message);
             }
         }
 
@@ -107,7 +101,7 @@ namespace InstallProgramWPF.Helpers
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message + ex.StackTrace, "生成AddIn文件失败");
+                MessageBox.Show(ex.Message + ex.StackTrace, "Failed to generate the add-in file");
                 return null;
             }
         }
@@ -143,7 +137,7 @@ namespace InstallProgramWPF.Helpers
             }
             catch (Exception ex)
             {
-                MessageBox.Show("写入控制面板注册信息：" + ex.Message);
+                MessageBox.Show("Could not write the Control Panel entry: " + ex.Message);
             }
         }
         
@@ -161,7 +155,7 @@ namespace InstallProgramWPF.Helpers
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message + ex.StackTrace, "桌面快捷方式创建异常");
+                MessageBox.Show(ex.Message + ex.StackTrace, "Failed to create a desktop shortcut");
                 return;
             }
 
@@ -196,7 +190,7 @@ namespace InstallProgramWPF.Helpers
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message + ex.StackTrace, "启动菜单快捷方式创建异常");
+                MessageBox.Show(ex.Message + ex.StackTrace, "Failed to create a Start menu shortcut");
                 return;
             }
         }
@@ -223,7 +217,7 @@ namespace InstallProgramWPF.Helpers
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message + ex.StackTrace, "启动菜单快捷方式创建异常");
+                MessageBox.Show(ex.Message + ex.StackTrace, "Failed to create a Start menu shortcut");
                 return;
             }
         }

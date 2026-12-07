@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -127,13 +127,13 @@ namespace InstallProgramWPF
             var memberExpression = propertyExpression.Body as MemberExpression;
             if (memberExpression == null)
             {
-                throw new ArgumentException("属性错误", "propertyExpression");
+                throw new ArgumentException("Property error", "propertyExpression");
             }
 
             var property = memberExpression.Member as PropertyInfo;
             if (property == null)
             {
-                throw new ArgumentException("属性错误", "propertyExpression");
+                throw new ArgumentException("Property error", "propertyExpression");
             }
 
             //var getMethod = property.GetMethod;

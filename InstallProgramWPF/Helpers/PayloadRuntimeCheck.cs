@@ -26,14 +26,14 @@ internal static class PayloadRuntimeCheck
         if (sku is null) return null;
         var versionText = sku.Split("Version=v", StringSplitOptions.None)[1].Split(',')[0];
         if (!Version.TryParse(versionText, out var version))
-            return "无法识别主程序的运行环境要求，请检查主程序配置。";
+            return "Could not determine the runtime requirements. Check the application configuration.";
         int required = RequiredRelease(version);
         if (required < 0)
-            return $"请确认本机已安装主程序要求的 .NET Framework {version}，当前安装器无法自动检测该版本。";
+            return $"Confirm that .NET Framework {version} is installed. The installer cannot detect this version automatically.";
         // Microsoft's minimum Release values also accept compatible newer versions.
         using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32);
         using var key = root.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full");
         return key?.GetValue("Release") is int installed && installed >= required ? null
-            : $"本机缺少 .NET Framework {version} 或兼容的更高版本。请先安装该运行环境，再运行本安装程序。本安装包不包含环境安装包。";
+            : $"Install .NET Framework {version} or a compatible later version before running this installer. The runtime is distributed separately.";
     }
 }

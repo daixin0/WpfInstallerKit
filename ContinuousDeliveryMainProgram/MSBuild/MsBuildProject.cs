@@ -71,7 +71,6 @@ public sealed class MsBuildItemGroup : MsBuildGroup
 {
     [XmlElement("EmbeddedResource", typeof(MsBuildEmbeddedResource))]
     [XmlElement("Resource", typeof(MsBuildResource))]
-    [XmlElement("AvaloniaResource", typeof(MsBuildAvaloniaResource))]
     [XmlElement("Content", typeof(MsBuildContent))]
     [XmlAnyElement]
     public List<object> Items { get; set; } = [];
@@ -93,7 +92,6 @@ public class MsBuildItem
 
 public sealed class MsBuildEmbeddedResource : MsBuildItem;
 public sealed class MsBuildResource : MsBuildItem;
-public sealed class MsBuildAvaloniaResource : MsBuildItem;
 public sealed class MsBuildContent : MsBuildItem;
 
 public class MsBuildValue
@@ -130,5 +128,3 @@ public sealed class MsBuildImport
 
 public sealed class MsBuildAssemblyName : MsBuildValue;
 public sealed class MsBuildRootNamespace : MsBuildValue;
-
-

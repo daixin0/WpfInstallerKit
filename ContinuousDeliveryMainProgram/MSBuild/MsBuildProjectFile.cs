@@ -23,7 +23,7 @@ public sealed class MsBuildProjectFile
         var xmlNamespace = reader.NamespaceURI;
         var serializer = new XmlSerializer(typeof(MsBuildProject), xmlNamespace);
         var project = serializer.Deserialize(reader) as MsBuildProject
-            ?? throw new InvalidDataException("不是有效的 MSBuild 项目。");
+            ?? throw new InvalidDataException("Invalid MSBuild project.");
         return new MsBuildProjectFile(project, xmlNamespace);
     }
 
