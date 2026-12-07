@@ -4,7 +4,7 @@ InstallPackageWPF packages a prebuilt Windows desktop application into a WPF ins
 
 ## Prepare the payload directory
 
-Install the .NET 10 SDK on a Windows x64 build machine. Create a writable directory for the application executable and its dependencies. Place the installer icon (`install.ico`) and logo (`installLogo.png`) at the root of that directory. If your product supports updates or uninstallation, include the corresponding prebuilt tools (`UpdateProgramWPF.exe` and `UninstallProgramWPF.exe`) and their runtime dependencies.
+Install the .NET 10 SDK on a Windows x64 build machine. Create a writable directory for the application executable and its dependencies. Place the installer icon (`install.ico`) and logo (`installLogo.png`) at the root of that directory.
 
 ## Build the installer
 
@@ -16,12 +16,28 @@ Install the .NET 10 SDK on a Windows x64 build machine. Create a writable direct
 dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram.csproj -c Release
 ```
 
-The default output is `Output/InstallProgramWPF.exe`. The build tool compiles only the installer. It writes the updater and uninstaller configuration files to the payload directory, applies the file filters, and embeds the selected files, product information, and icon in the installer. The example excludes debug symbols, logs, and common runtime installers.
+The default output is `Output/InstallProgramWPF.exe`. The build tool first publishes the uninstaller and updater for Windows x64 and copies both publish outputs, including their dependencies, into the payload directory. It writes the updater and uninstaller configuration files to the payload directory, applies the file filters, and embeds the selected files, product information, and icon in the installer. The example excludes debug symbols, logs, and common runtime installers.
 
 ## Installation, updates, and uninstallation
 
 The installer ships as a single executable and requires the **.NET 10 Desktop Runtime (x64)** on the target machine. Windows requests administrator privileges at startup. The installer calculates the required disk space from the sizes of the embedded files. The application you package has its own runtime requirements.
 
-After installation, the updater reads `UpdaterConfig.json` and the uninstaller reads `UninstallerConfig.json` from the directory containing their executables. The build tool generates both files from the product configuration. The updater supports HTTP and HTTPS and verifies the downloaded installer's SHA-256 hash before launching it. The example leaves the update URL empty, so the updater displays a message that the service has yet to be configured.
+## Publish an update
+
+1. Set `Updater.VersionManifestUrl` in the product configuration before building. The sample leaves this field empty.
+2. Upload the files listed in `Output/UpdateManifest.json` from `InstallProgramWPF/Resources/Payload`, preserving their paths relative to the manifest URL.
+3. Publish the manifest at the configured HTTP or HTTPS URL once the files are available.
+
+The installer places a copy of the release manifest in the installation directory. The updater checks the installed version, local manifest, and file hashes. A difference in any of them triggers an update prompt.
+
+| File state | Action after confirmation |
+| --- | --- |
+| Listed on the server and missing locally | Download |
+| Listed on the server with a different local SHA-256 hash | Replace |
+| Listed on the server with a matching local hash | Keep |
+| Listed only in the previous local manifest | Delete if present |
+| Outside both manifests | Leave untouched |
+
+Older installations without a local manifest adopt the server manifest and skip deletion on the first update. The updater verifies the local manifest and all listed file hashes before recording the release version.
 
 For instructions on configuring multiple products, publishing the maintenance tools, and locating build outputs, see the [build tool guide (Chinese)](ContinuousDeliveryMainProgram/README.md).

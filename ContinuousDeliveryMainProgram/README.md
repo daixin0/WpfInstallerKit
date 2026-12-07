@@ -21,16 +21,15 @@ dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram
 
 省略最后的配置参数会使用本目录的 WPF 示例。可以在控制台查看 MSBuild 日志。
 
-## 准备可复用的维护程序
+## 维护程序的构建顺序
 
-可单独发布维护程序一次，将生成的 EXE 复制到需要它的产品目录。以下命令从仓库根目录运行，分别生成自包含的 x64 单文件程序：
+构建工具先将卸载器和更新器分别发布为依赖 .NET 10 桌面运行时的单文件 EXE，再复制到待打包目录。各程序的 .deps.json 和 .runtimeconfig.json 已嵌入 EXE。打包工具会清理待打包目录中这两个程序以前生成的同名配置文件，然后收集安装资源并发布安装器。
 
-```powershell
-dotnet publish UpdateProgramWPF/UpdateProgramWPF.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./Output/Tools/Updater
-dotnet publish UninstallProgramWPF/UninstallProgramWPF.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./Output/Tools/Uninstaller
-```
+## 发布增量更新
 
-打包时，共用字段取自产品 JSON 顶层。`Updater.VersionManifestUrl` 接受 HTTP 或 HTTPS 地址，版本清单包含 `releaseVersion`、`installerFileUrl` 和 `installerFileSha256`。`Uninstaller.PreservedDirectories` 列出常规卸载时保留的一级目录。启用维护功能时需填写 `ControlPanelDisplayName`，供安装器登记安装信息。
+先从 `InstallProgramWPF/Resources/Payload` 按相对路径上传清单中列出的文件，再将 `Output/UpdateManifest.json` 发布到 `Updater.VersionManifestUrl` 指定的 HTTP 或 HTTPS 地址。
+
+清单包含 `releaseVersion` 和 `files`，每项包含 `path` 和 `sha256`。安装器同时释放同一份 UpdateManifest.json。版本、本地清单或实际文件有差异时会提示更新。确认后，更新器只下载缺失或哈希不同的文件，只删除旧本地清单中存在而服务端已移除的文件，保留两份清单均未列出的文件，并逐字节同步本地清单。旧版安装缺少本地清单时，首次同步只补齐或替换服务端清单中的文件。更新器从安装目录旁的工作副本运行，以便替换自身。`Uninstaller.PreservedDirectories` 指定常规卸载保留的一级目录。启用维护功能时须填写 `ControlPanelDisplayName`。
 
 省略某个维护节点或设为 `null` 会跳过对应 JSON 的生成。如果复用已有的待打包目录，请同步检查里面已有的 EXE 和 JSON，符合打包规则的旧文件也会进入安装包。
 

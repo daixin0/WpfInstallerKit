@@ -1,65 +1,78 @@
-using System.Net.Http;
 using System.IO;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ProgramConfiguration;
 
 namespace UpdateProgramWPF.Helpers;
 
-public sealed class UpdateManifest
+public sealed record UpdateFile(string path, string sha256)
 {
-    public string releaseVersion { get; set; } = "";
-    public string installerFileUrl { get; set; } = "";
-    public string installerFileSha256 { get; set; } = "";
-
-    public Version Validate()
+    public string LocalPath(string root)
     {
-        if (!Version.TryParse(releaseVersion, out var version))
-            throw new InvalidDataException("更新清单缺少有效的 releaseVersion。");
-        ConfigurationJson.RequireHttpOrHttps(installerFileUrl);
-        if (string.IsNullOrEmpty(installerFileSha256) || installerFileSha256.Length != 64 || !installerFileSha256.All(Uri.IsHexDigit))
-            throw new InvalidDataException("更新清单必须提供 64 位十六进制 installerFileSha256。");
-        return version;
+        if (string.IsNullOrEmpty(path)) throw new InvalidDataException("更新清单包含空路径。");
+        var parts = path.Replace('\\', '/').Split('/');
+        if (parts[0].Equals("UpdateManifest.json", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("更新清单包含保留路径。");
+        foreach (var part in parts)
+        {
+            ConfigurationJson.ValidateName(part);
+            if (Regex.IsMatch(part, @"^(CON|NUL|PRN|AUX|COM[1-9¹²³]|LPT[1-9¹²³])(\.|$)", RegexOptions.IgnoreCase))
+                throw new InvalidDataException("更新清单包含设备路径。");
+            root = Path.Combine(root, part);
+            var info = new FileInfo(root);
+            if (info.LinkTarget != null || (info.Attributes != (FileAttributes)(-1) && info.Attributes.HasFlag(FileAttributes.ReparsePoint)))
+                throw new InvalidDataException("更新路径包含重解析点：" + path);
+        }
+        return root;
+    }
+
+    public async Task<bool> MatchesAsync(string file, CancellationToken token)
+    {
+        if (!File.Exists(file)) return false;
+        await using var input = File.OpenRead(file);
+        return Convert.ToHexString(await SHA256.HashDataAsync(input, token)).Equals(sha256, StringComparison.OrdinalIgnoreCase);
     }
 }
 
-public sealed class UpdateManifestClient(HttpClient client)
+public sealed record UpdateManifest(string releaseVersion, List<UpdateFile> files);
+
+public sealed class UpdateManifestClient(HttpClient client, string manifestUrl)
 {
-    public async Task<UpdateManifest> ReadAsync(string url, CancellationToken cancellationToken)
+    private readonly Uri address = ConfigurationJson.RequireHttpOrHttps(manifestUrl);
+
+    public async Task<(UpdateManifest Manifest, byte[] Content)> ReadAsync(string root, CancellationToken token)
     {
-        using var response = await client.GetAsync(ConfigurationJson.RequireHttpOrHttps(url), cancellationToken);
-        response.EnsureSuccessStatusCode();
-        ConfigurationJson.RequireHttpOrHttps(response.RequestMessage?.RequestUri?.AbsoluteUri ?? url);
-        var manifest = JsonSerializer.Deserialize<UpdateManifest>(await response.Content.ReadAsStringAsync(cancellationToken))
-            ?? throw new InvalidDataException("更新清单为空。");
-        manifest.Validate();
+        var content = await client.GetByteArrayAsync(address, token);
+        return (Parse(content, root), content);
+    }
+
+    internal static UpdateManifest Parse(byte[] content, string root)
+    {
+        using var stream = new MemoryStream(content);
+        var manifest = JsonSerializer.Deserialize<UpdateManifest>(stream);
+        if (manifest?.files is not { Count: > 0 } || !Version.TryParse(manifest.releaseVersion, out _))
+            throw new InvalidDataException("更新清单需要 releaseVersion 和非空 files 列表。");
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in manifest.files)
+            if (file is null || !paths.Add(file.LocalPath(root)) || file.sha256?.Length != 64 || !file.sha256.All(Uri.IsHexDigit))
+                throw new InvalidDataException("更新清单中的文件路径或 SHA256 无效。");
+        foreach (var target in paths)
+            for (var parent = Path.GetDirectoryName(target); parent != null; parent = Path.GetDirectoryName(parent))
+                if (paths.Contains(parent)) throw new InvalidDataException("更新清单中的文件与目录冲突。");
         return manifest;
     }
 
-    public async Task DownloadAsync(UpdateManifest manifest, string destination, CancellationToken cancellationToken)
+    public async Task DownloadAsync(UpdateFile file, string destination, CancellationToken token)
     {
-        manifest.Validate();
-        using var response = await client.GetAsync(ConfigurationJson.RequireHttpOrHttps(manifest.installerFileUrl),
-            HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var relative = string.Join("/", file.path.Replace('\\', '/').Split('/').Select(Uri.EscapeDataString));
+        var uri = new Uri(address, "./" + relative);
+        using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token);
         response.EnsureSuccessStatusCode();
-        ConfigurationJson.RequireHttpOrHttps(response.RequestMessage?.RequestUri?.AbsoluteUri ?? manifest.installerFileUrl);
-        bool created = false;
-        try
-        {
-            await using (var stream = new FileStream(destination, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
-            {
-                created = true;
-                await response.Content.CopyToAsync(stream, cancellationToken);
-                stream.Position = 0;
-                var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
-                if (!string.Equals(hash, manifest.installerFileSha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("更新安装包 SHA256 校验失败，已取消更新。");
-            }
-        }
-        catch
-        {
-            if (created && File.Exists(destination)) File.Delete(destination);
-            throw;
-        }
+        await using (var output = new FileStream(destination, FileMode.CreateNew))
+            await response.Content.CopyToAsync(output, token);
+        if (!await file.MatchesAsync(destination, token))
+            throw new InvalidDataException("更新文件 SHA256 校验失败：" + file.path);
     }
 }

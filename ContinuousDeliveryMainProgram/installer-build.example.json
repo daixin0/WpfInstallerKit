@@ -1,7 +1,7 @@
 {
   "UIFramework": "Wpf", // Wpf or Avalonia. Selects the image resource type and UseWPF setting.
   // Input paths are relative to this file. The installer is published to Output at the repository root.
-  "PayloadDirectory": "F:/GitCode/Filigree/Output", // The application requires .NET Framework 4.7.2 or a compatible version. Place the maintenance tools here before packaging.
+  "PayloadDirectory": "F:/GitCode/Filigree/Output", // The application requires .NET Framework 4.7.2 or a compatible version. The build tool copies maintenance programs here before packaging.
   "ConfigPath": "./InstallerProductInfo.json", // Product information used by the installer
   "Project": {
     "AssemblyName": "InstallProgramWPF", // Output executable name without .exe. Use null to keep the project setting.

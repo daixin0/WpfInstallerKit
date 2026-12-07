@@ -18,13 +18,66 @@ public static class InstallerPackageBuilder
         RequireFile(options.ConfigPath);
         RequireFile(options.IconPath);
         RequireFile(options.LogoPath);
+        if (!Directory.Exists(options.PayloadDirectory))
+            throw new DirectoryNotFoundException(options.PayloadDirectory);
+        await PrepareMaintenanceProgramsAsync(options, cancellationToken);
         PrepareResources(options);
-        await PublishProjectAsync(options, cancellationToken);
+        await PublishProjectAsync(options.GetProjectPath(), options.GetOutputDirectory(), options, cancellationToken);
     }
 
-    private static async Task PublishProjectAsync(InstallerBuildOptions options, CancellationToken cancellationToken)
+    private static async Task PrepareMaintenanceProgramsAsync(InstallerBuildOptions options, CancellationToken cancellationToken)
     {
-        var projectPath = options.GetProjectPath();
+        var stage = Directory.CreateTempSubdirectory("InstallerMaintenance-");
+        try
+        {
+            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string[] maintenancePrograms = ["UninstallProgramWPF", "UpdateProgramWPF"];
+            foreach (var name in maintenancePrograms)
+            {
+                var project = RequireFile(Path.Combine(options.GetSolutionDirectory(), name, name + ".csproj"));
+                var directory = Path.Combine(stage.FullName, name);
+                var publish = Path.Combine(directory, "publish");
+                await PublishProjectAsync(project, publish, options, cancellationToken,
+                    "-p:OutputPath=" + EscapeMsBuild(Path.Combine(directory, "build")),
+                    "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true",
+                    "-p:DebugType=None", "-p:DebugSymbols=false");
+                RequireFile(Path.Combine(publish, name + ".exe"));
+                foreach (var file in Directory.EnumerateFiles(publish, "*", SearchOption.AllDirectories))
+                {
+                    var relative = Path.GetRelativePath(publish, file);
+                    if (!files.TryAdd(relative, file) && !FilesMatch(files[relative], file))
+                        throw new InvalidDataException($"两个维护程序需要不同版本的依赖：{relative}");
+                }
+            }
+            foreach (var (relative, file) in files)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                CopyFile(file, Path.Combine(options.PayloadDirectory, relative));
+            }
+            // Earlier publishes left these host files beside the maintenance executables.
+            foreach (var name in maintenancePrograms)
+            {
+                File.Delete(Path.Combine(options.PayloadDirectory, name + ".deps.json"));
+                File.Delete(Path.Combine(options.PayloadDirectory, name + ".runtimeconfig.json"));
+            }
+        }
+        finally
+        {
+            stage.Delete(recursive: true);
+        }
+    }
+
+    private static bool FilesMatch(string first, string second)
+    {
+        using var left = File.OpenRead(first);
+        using var right = File.OpenRead(second);
+        return left.Length == right.Length && System.Security.Cryptography.SHA256.HashData(left)
+            .SequenceEqual(System.Security.Cryptography.SHA256.HashData(right));
+    }
+
+    private static async Task PublishProjectAsync(string projectPath, string outputDirectory, InstallerBuildOptions options,
+        CancellationToken cancellationToken, params string[] extraArguments)
+    {
         var startInfo = new ProcessStartInfo("dotnet")
         {
             UseShellExecute = false,
@@ -38,13 +91,14 @@ public static class InstallerPackageBuilder
             "--runtime", InstallerProjectRules.RuntimeIdentifier,
             "--self-contained", InstallerProjectRules.SelfContained ? "true" : "false",
             "-p:SolutionDir=" + EscapeMsBuild(options.GetSolutionDirectory() + Path.DirectorySeparatorChar),
-            "--output", options.GetOutputDirectory(),
+            "--output", outputDirectory,
+            .. extraArguments,
             "--verbosity", "normal", "--tl:off"
         ];
         foreach (var argument in arguments)
             startInfo.ArgumentList.Add(argument);
 
-        Console.WriteLine($"正在生成安装器 {Path.GetFileName(projectPath)}，MSBuild 日志如下：");
+        Console.WriteLine($"正在生成 {Path.GetFileName(projectPath)}，MSBuild 日志如下：");
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("无法启动 dotnet publish。");
         try
@@ -96,7 +150,11 @@ public static class InstallerPackageBuilder
         var resourcePrefix = generatedProject ? "InstallProgramWPF." : "$(RootNamespace).";
 
         MaintenanceConfigurationWriter.Write(options);
+        const string updateManifestName = "UpdateManifest.json";
+        if (Directory.Exists(Path.Combine(payloadDirectory, updateManifestName)))
+            throw new InvalidDataException("UpdateManifest.json 是更新清单的保留文件名。");
         var files = Directory.EnumerateFiles(payloadDirectory, "*", SearchOption.AllDirectories)
+            .Where(path => !Path.GetRelativePath(payloadDirectory, path).Equals(updateManifestName, StringComparison.OrdinalIgnoreCase))
             .Where(path => !IsEnvironmentInstaller(Path.GetRelativePath(payloadDirectory, path)))
             .Where(path => !resourceOptions.ExcludedExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
@@ -111,14 +169,17 @@ public static class InstallerPackageBuilder
                 };
             }).ToList();
 
-        if (files.Select(file => file.ResourceName).Distinct(StringComparer.Ordinal).Count() != files.Count)
+        if (files.Select(file => file.ResourceName).Append(updateManifestName).Distinct(StringComparer.Ordinal).Count() != files.Count + 1)
             throw new InvalidDataException("待安装文件存在重复的清单资源名称，请调整文件或目录名。");
 
         var resources = new MsBuildItemGroup { Label = InstallerProjectRules.ResourceGroupLabel };
+        var updateFiles = new List<object>();
         foreach (var file in files)
         {
             var include = Path.Combine(InstallerProjectRules.ResourceDirectoryName, "Payload", file.FilePath);
             CopyFile(Path.Combine(payloadDirectory, file.FilePath), Path.Combine(projectDirectory, include));
+            using var input = File.OpenRead(Path.Combine(projectDirectory, include));
+            updateFiles.Add(new { path = file.FilePath.Replace('\\', '/'), sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input)) });
             resources.Items.Add(new MsBuildEmbeddedResource
             {
                 Include = EscapeMsBuild(include),
@@ -126,6 +187,17 @@ public static class InstallerPackageBuilder
             });
         }
 
+        Directory.CreateDirectory(options.GetOutputDirectory());
+        var serverManifest = Path.Combine(options.GetOutputDirectory(), updateManifestName);
+        File.WriteAllText(serverManifest,
+            JsonSerializer.Serialize(new { releaseVersion = productInfo.RootElement.GetProperty("Version").GetString(), files = updateFiles }, JsonOptions));
+        CopyFile(serverManifest, Path.Combine(projectDirectory, generated, updateManifestName));
+        files.Add(new FileData { FileName = updateManifestName, FilePath = updateManifestName, ResourceName = updateManifestName });
+        resources.Items.Add(new MsBuildEmbeddedResource
+        {
+            Include = EscapeMsBuild(Path.Combine(generated, updateManifestName)),
+            Metadata = [new MsBuildLogicalName { Value = resourcePrefix + InstallerProjectRules.ResourceDirectoryName + "." + updateManifestName }]
+        });
         File.WriteAllText(Path.Combine(projectDirectory, generated, InstallerProjectRules.ManifestFileName),
             JsonSerializer.Serialize(files, JsonOptions));
         File.WriteAllText(Path.Combine(projectDirectory, generated, resourceOptions.ConfigFileName), productInfoJson);

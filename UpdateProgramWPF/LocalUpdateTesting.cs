@@ -14,7 +14,7 @@ namespace UpdateProgramWPF
     public class LocalUpdateTesting
     {
         public static UpdaterOptions Configuration { get; } =
-            ConfigurationJson.Load<UpdaterOptions>(Path.Combine(AppContext.BaseDirectory, "UpdaterConfig.json"));
+            ConfigurationJson.Load<UpdaterOptions>(Path.Combine(App.InstallDirectory, "UpdaterConfig.json"));
         private static string _sFingerPrint;
 
         /// <summary>
@@ -103,8 +103,9 @@ namespace UpdateProgramWPF
                 {
                     throw new InvalidOperationException("产品安装目录为空。");
                 }
-                if (!File.Exists(Path.Combine(InstallPath, Configuration.StartExe)))
-                    throw new FileNotFoundException("安装目录中找不到已配置的主程序。", Configuration.StartExe);
+                if (!Path.TrimEndingDirectorySeparator(Path.GetFullPath(InstallPath)).Equals(
+                        Path.TrimEndingDirectorySeparator(App.InstallDirectory), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("更新程序所在目录与产品安装目录不一致。");
                 InstallGuid = uninstallKey.GetValue("InstallGuid").ToString();
                 UpdateDate = uninstallKey.GetValue("InstallDateTime").ToString();
                 uninstallKey.Close();
@@ -116,32 +117,13 @@ namespace UpdateProgramWPF
                 throw new InvalidOperationException("读取安装信息失败：" + ex.Message, ex);
             }
         }
-        public static void UpdateVersion()
+        public static void RecordVersion(string version)
         {
-            try
-            {
-                RegistryKey key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-                if (!Is64Bit())
-                {
-                    key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32);
-                }
-                RegistryKey registryKey = key.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", true);
-                RegistryKey uninstallKey = registryKey.OpenSubKey(sFingerPrint, true);
-                if (uninstallKey == null)
-                {
-                    key.Close();
-                    return;
-                }
-                uninstallKey.SetValue("DisplayVersion", Version);
-                uninstallKey.SetValue("InstallDateTime", UpdateDate);
-                uninstallKey.Close();
-                registryKey.Close();
-                key.Close();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("写入注册表失败：" + ex.Message);
-            }
+            using var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,
+                Is64Bit() ? RegistryView.Registry64 : RegistryView.Registry32);
+            using var entry = hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + sFingerPrint, true)
+                ?? throw new InvalidOperationException("找不到此产品的安装信息。");
+            entry.SetValue("DisplayVersion", version);
         }
     }
 }
