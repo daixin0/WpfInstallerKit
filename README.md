@@ -1,6 +1,8 @@
-# InstallPackageWPF
+# WpfInstallerKit
 
-InstallPackageWPF packages a prebuilt Windows desktop application into a WPF installer. Multiple products can share the same updater and uninstaller. Each product has a single configuration file for its name, startup executable, update URL, and uninstall settings.
+WpfInstallerKit packages a prebuilt Windows desktop application into a WPF installer. Multiple products can share the same updater and uninstaller. Each product has a single configuration file for its name, startup executable, update URL, and uninstall settings.
+
+Open `WpfInstallerKit.sln` in Visual Studio to work with the installer, updater, uninstaller, and build tool.
 
 ## Prepare the payload directory
 
