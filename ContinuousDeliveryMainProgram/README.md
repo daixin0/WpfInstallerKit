@@ -6,13 +6,14 @@
 
 Set `PayloadDirectory` in the [build configuration](Config/installer-build.example.json). Relative input paths resolve against the directory containing that configuration file. The tool ships the build configuration beside its executable and the four asset templates in `Defaults/`.
 
-On each packaging run, the tool creates `InstallerAssets/` under the payload directory if needed. It copies each missing template there under the configured filename, then reads the product JSON, icon, logo, and Markdown agreement from that directory. For example, setting `Resources.ConfigFileName` to `Demo.json` creates `InstallerAssets/Demo.json` from the default product JSON on first use. Subsequent runs preserve edits to that file. The agreement filename is always `LicenseAgreement.md`.
+On each packaging run, the tool creates `InstallerAssets/` under the payload directory if needed. It copies each missing template there under the configured filename, then reads the product JSON, icon, logo, and Markdown agreement from that directory. For example, setting `Resources.ConfigFileName` to `Demo.json` creates `InstallerAssets/Demo.json` from the default product JSON on first use. Subsequent runs preserve edits to that file. For a custom license, set `"AgreementFileName": "ProductTerms.md"` inside `Resources`. The tool reads `InstallerAssets/ProductTerms.md`. If that file is missing, the tool copies the bundled agreement to that path before packaging. Older configurations that omit the setting continue to use `LicenseAgreement.md`.
 
 | Build setting | Value |
 | --- | --- |
 | `PayloadDirectory` | Directory containing the prebuilt application. Keep it separate from the installer project and the installer output directory. |
 | `Resources.ConfigFileName` | Product JSON filename, such as `InstallerProductInfo.json`. Place it in InstallerAssets/ under the payload directory. |
 | `Resources.IconFileName`, `Resources.LogoFileName` | Names of the ICO and PNG files in InstallerAssets under the payload directory. |
+| `Resources.AgreementFileName` | Markdown agreement filename in `InstallerAssets/`. Defaults to `LicenseAgreement.md`. |
 | `Resources.ExcludedExtensions` | File extensions to skip. The example excludes `.pdb` and `.log`. |
 | `Project.AssemblyName` | Installer filename without the extension. |
 

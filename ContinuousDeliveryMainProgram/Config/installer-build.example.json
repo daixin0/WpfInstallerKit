@@ -13,6 +13,7 @@
     "ConfigFileName": "InstallerProductInfo.json", // Product configuration filename in InstallerAssets
     "IconFileName": "install.ico", // Filename in InstallerAssets under the payload directory
     "LogoFileName": "installLogo.png", // Filename in InstallerAssets under the payload directory
+    "AgreementFileName": "LicenseAgreement.md", // Markdown agreement filename in InstallerAssets
     "ExcludedExtensions": [ ".pdb", ".log" ] // Exclude debug symbols and logs while keeping EXE, DLL, and exe.config files.
   }
 }

@@ -20,7 +20,7 @@ F:/GitCode/Filigree/Output/
 
 During packaging, the tool creates `InstallerAssets/`, copies in any missing files from its bundled defaults, and reads all four files from the payload's copy. Edit those copies to customize the next build. Existing files are preserved, and the asset directory is excluded from the installed payload and update manifest.
 
-Use UTF-8 Markdown for the agreement. The installer embeds the text for offline reading and supports headings, paragraphs, simple lists, bold, italics, and HTTP(S) links.
+The installer uses `InstallerAssets/LicenseAgreement.md` by default. To use your own UTF-8 Markdown agreement, place it in `InstallerAssets/` and set `Resources.AgreementFileName` to its filename. The installer embeds the text for offline reading and supports headings, paragraphs, simple lists, bold, italics, and HTTP(S) links.
 
 ## Build the installer
 

@@ -168,7 +168,7 @@ public static class InstallerPackageBuilder
             throw new InvalidDataException("Duplicate resource names in the payload. Rename the conflicting files or directories.");
 
         var resources = new MsBuildItemGroup { Label = InstallerProjectRules.ResourceGroupLabel };
-        const string agreementName = "LicenseAgreement.md";
+        var agreementName = resourceOptions.AgreementFileName;
         var agreementInclude = Path.Combine(generated, "Agreement", agreementName);
         CopyFile(options.AgreementPath, Path.Combine(projectDirectory, agreementInclude));
         resources.Items.Add(new MsBuildEmbeddedResource

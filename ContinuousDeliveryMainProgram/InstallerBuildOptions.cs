@@ -12,7 +12,7 @@ public sealed class InstallerBuildOptions
     internal string ProductInfoPath => Path.Combine(PayloadDirectory, AssetDirectory, Resources.ConfigFileName);
     internal string IconPath => Path.Combine(PayloadDirectory, AssetDirectory, Resources.IconFileName);
     internal string LogoPath => Path.Combine(PayloadDirectory, AssetDirectory, Resources.LogoFileName);
-    internal string AgreementPath => Path.Combine(PayloadDirectory, AssetDirectory, "LicenseAgreement.md");
+    internal string AgreementPath => Path.Combine(PayloadDirectory, AssetDirectory, Resources.AgreementFileName);
 
     /// <summary>Uses the installer project's fixed output directory.</summary>
     internal string GetOutputDirectory() => Path.GetFullPath(
@@ -36,5 +36,6 @@ public sealed class InstallerResourceOptions
     public string ConfigFileName { get; set; } = string.Empty;
     public string IconFileName { get; set; } = "install.ico";
     public string LogoFileName { get; set; } = "installLogo.png";
+    public string AgreementFileName { get; set; } = "LicenseAgreement.md";
     public string[] ExcludedExtensions { get; set; } = [".pdb"];
 }

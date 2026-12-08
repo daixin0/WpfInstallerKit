@@ -50,12 +50,12 @@ public static class InstallerBuildConfiguration
 
         var resources = options.Resources;
         string[] names = [InstallerProjectRules.ResourceDirectoryName, InstallerProjectRules.ManifestFileName, resources.ConfigFileName,
-            resources.IconFileName, resources.LogoFileName];
+            resources.IconFileName, resources.LogoFileName, resources.AgreementFileName];
         foreach (var name in names)
             ValidateName(name);
         if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
             throw new ArgumentException("Resource directory and generated file names must be unique.");
-        string[] reserved = ["bin", "obj", "LicenseAgreement.md", Path.GetFileName(projectPath)];
+        string[] reserved = ["bin", "obj", Path.GetFileName(projectPath)];
         if (names.Any(name => reserved.Contains(name, StringComparer.OrdinalIgnoreCase)))
             throw new ArgumentException("Resource names must not conflict with the project file, bin, or obj.");
         ArgumentNullException.ThrowIfNull(resources.ExcludedExtensions);
