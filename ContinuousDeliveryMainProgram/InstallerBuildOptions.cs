@@ -8,9 +8,12 @@ public sealed class InstallerBuildOptions
     public string GetProjectPath() => Path.GetFullPath(
         InstallerProjectRules.ProjectRelativePath, AppContext.BaseDirectory);
     public required string PayloadDirectory { get; set; }
-    internal string ProductInfoPath => Path.Combine(AppContext.BaseDirectory, Resources.ConfigFileName);
-    internal string IconPath => Path.GetFullPath(Path.Combine(PayloadDirectory, Resources.IconFileName));
-    internal string LogoPath => Path.GetFullPath(Path.Combine(PayloadDirectory, Resources.LogoFileName));
+    internal const string AssetDirectory = "InstallerAssets";
+    internal string ProductInfoPath => Path.Combine(PayloadDirectory, AssetDirectory, Resources.ConfigFileName);
+    internal string IconPath => Path.Combine(PayloadDirectory, AssetDirectory, Resources.IconFileName);
+    internal string LogoPath => Path.Combine(PayloadDirectory, AssetDirectory, Resources.LogoFileName);
+    internal string AgreementPath => Path.Combine(PayloadDirectory, AssetDirectory, "LicenseAgreement.md");
+
     /// <summary>Uses the installer project's fixed output directory.</summary>
     internal string GetOutputDirectory() => Path.GetFullPath(
         InstallerProjectRules.OutputPath.Replace("$(SolutionDir)", GetSolutionDirectory()));

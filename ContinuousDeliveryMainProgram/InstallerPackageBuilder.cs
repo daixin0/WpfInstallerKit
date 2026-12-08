@@ -15,9 +15,6 @@ public static class InstallerPackageBuilder
         ArgumentNullException.ThrowIfNull(options);
         InstallerBuildConfiguration.Validate(options);
         RequireFile(options.GetProjectPath());
-        RequireFile(options.ProductInfoPath);
-        RequireFile(options.IconPath);
-        RequireFile(options.LogoPath);
         if (!Directory.Exists(options.PayloadDirectory))
             throw new DirectoryNotFoundException(options.PayloadDirectory);
         await PrepareMaintenanceProgramsAsync(options, cancellationToken);
@@ -127,9 +124,7 @@ public static class InstallerPackageBuilder
         var payloadDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.PayloadDirectory));
         if (!Directory.Exists(payloadDirectory))
             throw new DirectoryNotFoundException(payloadDirectory);
-        RequireFile(options.ProductInfoPath);
-        RequireFile(options.IconPath);
-        RequireFile(options.LogoPath);
+        EnsurePayloadAssets(options);
         // Product information may contain comments. Embed standard JSON for DataContractJsonSerializer.
         using var productInfo = JsonDocument.Parse(File.ReadAllText(options.ProductInfoPath), new JsonDocumentOptions
         {
@@ -153,6 +148,7 @@ public static class InstallerPackageBuilder
         if (Directory.Exists(Path.Combine(payloadDirectory, updateManifestName)))
             throw new InvalidDataException("UpdateManifest.json is reserved for the update manifest.");
         var files = Directory.EnumerateFiles(payloadDirectory, "*", SearchOption.AllDirectories)
+            .Where(path => !IsInside(path, Path.Combine(payloadDirectory, InstallerBuildOptions.AssetDirectory)))
             .Where(path => !Path.GetRelativePath(payloadDirectory, path).Equals(updateManifestName, StringComparison.OrdinalIgnoreCase))
             .Where(path => !IsEnvironmentInstaller(Path.GetRelativePath(payloadDirectory, path)))
             .Where(path => !resourceOptions.ExcludedExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
@@ -172,6 +168,14 @@ public static class InstallerPackageBuilder
             throw new InvalidDataException("Duplicate resource names in the payload. Rename the conflicting files or directories.");
 
         var resources = new MsBuildItemGroup { Label = InstallerProjectRules.ResourceGroupLabel };
+        const string agreementName = "LicenseAgreement.md";
+        var agreementInclude = Path.Combine(generated, "Agreement", agreementName);
+        CopyFile(options.AgreementPath, Path.Combine(projectDirectory, agreementInclude));
+        resources.Items.Add(new MsBuildEmbeddedResource
+        {
+            Include = EscapeMsBuild(agreementInclude),
+            Metadata = [new MsBuildLogicalName { Value = resourcePrefix + "LicenseAgreement" }]
+        });
         var updateFiles = new List<object>();
         foreach (var file in files)
         {
@@ -223,6 +227,28 @@ public static class InstallerPackageBuilder
         project.SetGeneratedGroup(CreateProjectProperties(options, productInfo.RootElement));
         project.SetGeneratedGroup(resources);
         projectFile.Save(Path.Combine(projectDirectory, generated, "InstallerPackage.props"));
+    }
+
+    private static void EnsurePayloadAssets(InstallerBuildOptions options)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(options.PayloadDirectory, InstallerBuildOptions.AssetDirectory));
+        CopyMissing(options.ProductInfoPath, "InstallerProductInfo.json");
+        CopyMissing(options.IconPath, "install.ico");
+        CopyMissing(options.LogoPath, "installLogo.png");
+        CopyMissing(options.AgreementPath, "LicenseAgreement.md");
+
+        void CopyMissing(string target, string template)
+        {
+            if (File.Exists(target)) return;
+            var temporary = Path.Combine(directory.FullName, Path.GetRandomFileName());
+            try
+            {
+                File.Copy(Path.Combine(AppContext.BaseDirectory, "Defaults", template), temporary);
+                try { File.Move(temporary, target); }
+                catch (IOException) when (File.Exists(target)) { /* Another build created the asset. */ }
+            }
+            finally { File.Delete(temporary); }
+        }
     }
 
     private static MsBuildPropertyGroup CreateProjectProperties(InstallerBuildOptions options, JsonElement product)

@@ -6,19 +6,31 @@ Open `WpfInstallerKit.sln` in Visual Studio to work with the installer, updater,
 
 ## Prepare the payload directory
 
-Install the .NET 10 SDK on a Windows x64 build machine. Create a writable directory for the application executable and its dependencies. Place the installer icon (`install.ico`) and logo (`installLogo.png`) at the root of that directory.
+Install the .NET 10 SDK on a Windows x64 build machine. Put the prebuilt application and its dependencies in a writable directory. The example configuration uses this layout:
+
+```text
+F:/GitCode/Filigree/Output/
+  ModularityIDEDemo.exe
+  InstallerAssets/
+    InstallerProductInfo.json
+    install.ico
+    installLogo.png
+    LicenseAgreement.md
+```
+
+During packaging, the tool creates `InstallerAssets/`, copies in any missing files from its bundled defaults, and reads all four files from the payload's copy. Edit those copies to customize the next build. Existing files are preserved, and the asset directory is excluded from the installed payload and update manifest.
+
+Use UTF-8 Markdown for the agreement. The installer embeds the text for offline reading and supports headings, paragraphs, simple lists, bold, italics, and HTTP(S) links.
 
 ## Build the installer
 
-1. Set `PayloadDirectory` in the [build configuration](ContinuousDeliveryMainProgram/Config/installer-build.example.json). The example uses `F:/GitCode/Filigree/Output`. The build tool looks up the icon and logo by filename in this directory.
-2. Edit the [product configuration](ContinuousDeliveryMainProgram/Config/InstallerProductInfo.json). Use the top-level fields for the product name, version, publisher, startup executable, and shortcuts. Configure the update service under `Updater` and the directories to preserve during uninstallation under `Uninstaller`.
+1. Set `PayloadDirectory` in the [build configuration](ContinuousDeliveryMainProgram/Config/installer-build.example.json). The example uses `F:/GitCode/Filigree/Output`. The build tool looks up the icon and logo by filename in InstallerAssets.
+2. Edit the product JSON in `InstallerAssets/`. For a new product, you can start with the [default product configuration](ContinuousDeliveryMainProgram/Config/InstallerProductInfo.json). Use the top-level fields for the product name, version, publisher, startup executable, and shortcuts. Configure the update service under `Updater` and the directories to preserve during uninstallation under `Uninstaller`.
 3. Run the following command from the repository root.
 
 ```powershell
 dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram.csproj -c Release
 ```
-
-Building the tool copies both configuration files next to its executable. At runtime it reads the file named by `Resources.ConfigFileName` from that directory, including when a custom build configuration is supplied.
 
 The default output is `Output/InstallProgramWPF.exe`. The build tool first publishes the uninstaller and updater for Windows x64 and copies both publish outputs, including their dependencies, into the payload directory. It writes the updater and uninstaller configuration files to the payload directory, applies the file filters, and embeds the selected files, product information, and icon in the installer. The example excludes debug symbols, logs, and common runtime installers.
 

@@ -4,13 +4,15 @@
 
 ## Configure a product
 
-Set the payload directory in the [build configuration](Config/installer-build.example.json) and enter the product details in the [product configuration](Config/InstallerProductInfo.json). Building or publishing the tool copies both JSON files next to its executable. Set `Resources.ConfigFileName` to the product configuration filename. The tool reads that file from the executable directory and embeds its contents in the installer. Relative paths in a custom build configuration resolve against the directory containing that configuration file.
+Set `PayloadDirectory` in the [build configuration](Config/installer-build.example.json). Relative input paths resolve against the directory containing that configuration file. The tool ships the build configuration beside its executable and the four asset templates in `Defaults/`.
+
+On each packaging run, the tool creates `InstallerAssets/` under the payload directory if needed. It copies each missing template there under the configured filename, then reads the product JSON, icon, logo, and Markdown agreement from that directory. For example, setting `Resources.ConfigFileName` to `Demo.json` creates `InstallerAssets/Demo.json` from the default product JSON on first use. Subsequent runs preserve edits to that file. The agreement filename is always `LicenseAgreement.md`.
 
 | Build setting | Value |
 | --- | --- |
 | `PayloadDirectory` | Directory containing the prebuilt application. Keep it separate from the installer project and the installer output directory. |
-| `Resources.ConfigFileName` | Product JSON filename, such as `InstallerProductInfo.json`. Place it in `Config/` so the build copies it next to the tool. |
-| `Resources.IconFileName`, `Resources.LogoFileName` | Names of the ICO and PNG files at the root of the payload directory. |
+| `Resources.ConfigFileName` | Product JSON filename, such as `InstallerProductInfo.json`. Place it in InstallerAssets/ under the payload directory. |
+| `Resources.IconFileName`, `Resources.LogoFileName` | Names of the ICO and PNG files in InstallerAssets under the payload directory. |
 | `Resources.ExcludedExtensions` | File extensions to skip. The example excludes `.pdb` and `.log`. |
 | `Project.AssemblyName` | Installer filename without the extension. |
 

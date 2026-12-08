@@ -13,7 +13,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Update="Config/*.json"
+    <None Update="Config/InstallerProductInfo.json;Config/install.ico;Config/installLogo.png;Config/LicenseAgreement.md"
+          TargetPath="Defaults/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Config/installer-build.example.json"
           TargetPath="%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />

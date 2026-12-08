@@ -8,11 +8,11 @@
   },
 
   "Resources": {
-    // Names are relative to the installer project directory and must contain no directory separators.
+    // Names are relative to InstallerAssets under the payload directory and must contain no directory separators.
     // When changing resource names or namespaces, check the corresponding installer resource lookups.
-    "ConfigFileName": "InstallerProductInfo.json", // Product configuration filename next to the build tool executable
-    "IconFileName": "install.ico", // Filename at the root of the payload directory
-    "LogoFileName": "installLogo.png", // Filename at the root of the payload directory
+    "ConfigFileName": "InstallerProductInfo.json", // Product configuration filename in InstallerAssets
+    "IconFileName": "install.ico", // Filename in InstallerAssets under the payload directory
+    "LogoFileName": "installLogo.png", // Filename in InstallerAssets under the payload directory
     "ExcludedExtensions": [ ".pdb", ".log" ] // Exclude debug symbols and logs while keeping EXE, DLL, and exe.config files.
   }
 }
