@@ -18,7 +18,7 @@
   "ProgramEnvironmentVariable": "", // Environment variable used to locate the application when StartExe is empty
   "RegistryTag": "Filigree.ModularityIDEDemo", // Product identifier shared by the installer, updater, and uninstaller
   "Updater": { // Omit or set to null to skip writing the updater configuration
-    "VersionManifestUrl": "", // HTTP or HTTPS update manifest URL. Leave empty to display the unconfigured-service message.
+    "VersionManifestUrl": "", // Direct URL to the manifest file, e.g. https://example.com/updates/Filigree/UpdateManifest.json. Use your own HTTP(S) host when ready. An empty value disables update checks.
     "RequestTimeoutSeconds": 30 // Timeout for queries and downloads, in seconds (1–600)
   },
   "Uninstaller": { // Omit or set to null to skip writing the uninstaller configuration
