@@ -1,6 +1,6 @@
 {
   // Input paths are relative to this file. The installer is published to Output at the repository root.
-  "PayloadDirectory": "F:/GitCode/Filigree/Output", // The application requires .NET Framework 4.7.2 or a compatible version. The build tool copies maintenance programs here before packaging.
+  "PayloadDirectory": "", // Supply an existing directory at startup or set this in an external configuration.
   "Project": {
     "AssemblyName": "InstallProgramWPF", // Output executable name without .exe. Use null to keep the project setting.
     "RootNamespace": "InstallProgramWPF", // Namespace prefix for resources. Use null to keep the project setting.
