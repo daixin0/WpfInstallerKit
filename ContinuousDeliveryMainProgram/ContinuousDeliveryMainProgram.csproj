@@ -13,14 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Update="Config/InstallerProductInfo.json;Config/install.ico;Config/installLogo.png;Config/LicenseAgreement.md"
-          TargetPath="Defaults/%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
-    <None Update="Config/installer-build.example.json"
-          TargetPath="%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="BuildExamples/installer-build.example.json" WithCulture="false" LogicalName="BuildExamples.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="DefaultInstallerAssets/*" WithCulture="false" LogicalName="DefaultInstallerAssets.%(Filename)%(Extension)" />
   </ItemGroup>
-
 </Project>

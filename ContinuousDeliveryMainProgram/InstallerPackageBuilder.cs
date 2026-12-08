@@ -243,7 +243,10 @@ public static class InstallerPackageBuilder
             var temporary = Path.Combine(directory.FullName, Path.GetRandomFileName());
             try
             {
-                File.Copy(Path.Combine(AppContext.BaseDirectory, "Defaults", template), temporary);
+                using var source = typeof(InstallerPackageBuilder).Assembly.GetManifestResourceStream("DefaultInstallerAssets." + template)
+                    ?? throw new InvalidDataException($"Missing embedded asset: {template}");
+                using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+                    source.CopyTo(output);
                 try { File.Move(temporary, target); }
                 catch (IOException) when (File.Exists(target)) { /* Another build created the asset. */ }
             }

@@ -4,7 +4,7 @@
 
 ## Configure a product
 
-Set `PayloadDirectory` in the [build configuration](Config/installer-build.example.json). Relative input paths resolve against the directory containing that configuration file. The tool ships the build configuration beside its executable and the four asset templates in `Defaults/`.
+Set `PayloadDirectory` in the [build configuration](BuildExamples/installer-build.example.json). Relative input paths resolve against the directory containing that configuration file. The tool embeds the example configuration from `BuildExamples/` and four templates from `DefaultInstallerAssets/`.
 
 On each packaging run, the tool creates `InstallerAssets/` under the payload directory if needed. It copies each missing template there under the configured filename, then reads the product JSON, icon, logo, and Markdown agreement from that directory. For example, setting `Resources.ConfigFileName` to `Demo.json` creates `InstallerAssets/Demo.json` from the default product JSON on first use. Subsequent runs preserve edits to that file. For a custom license, set `"AgreementFileName": "ProductTerms.md"` inside `Resources`. The tool reads `InstallerAssets/ProductTerms.md`. If that file is missing, the tool copies the bundled agreement to that path before packaging. Older configurations that omit the setting continue to use `LicenseAgreement.md`.
 
@@ -20,10 +20,18 @@ On each packaging run, the tool creates `InstallerAssets/` under the payload dir
 Run the build tool from the repository root.
 
 ```powershell
-dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram.csproj -c Release -- ContinuousDeliveryMainProgram/Config/installer-build.example.json
+dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram.csproj -c Release -- ContinuousDeliveryMainProgram/BuildExamples/installer-build.example.json
 ```
 
-Omit the final `--` and configuration path to use `installer-build.example.json` next to the executable. The tool prints the MSBuild log to the console.
+The tool accepts one optional positional argument and prints MSBuild output to the console.
+
+| Argument after the executable | Configuration used | Payload directory |
+| --- | --- | --- |
+| None | Embedded example | `F:/GitCode/Filigree/Output` |
+| An existing directory, such as `"D:\My App\Output"` | Embedded example | The supplied directory |
+| A file, such as `"D:\Configs\build.json"` | Supplied JSON file | Its `PayloadDirectory`, resolved relative to the configuration file if necessary |
+
+With `dotnet run`, place the argument after `--`. Directory existence determines how the argument is interpreted, regardless of its extension. Create the payload directory before invoking the tool. A nonexistent path is opened as a configuration file and produces an error.
 
 When migrating an older build configuration, remove `UIFramework` and replace `ConfigPath` with `Resources.ConfigFileName`. The tool uses the WPF installer project for every product.
 

@@ -16,10 +16,22 @@ public static class InstallerBuildConfiguration
     public static InstallerBuildOptions Load(string path)
     {
         var fullPath = Path.GetFullPath(path);
-        var options = JsonSerializer.Deserialize<InstallerBuildOptions>(File.ReadAllText(fullPath), JsonOptions)
+        using var stream = File.OpenRead(fullPath);
+        return Read(stream, Path.GetDirectoryName(fullPath)!, null);
+    }
+
+    public static InstallerBuildOptions LoadExample(string? payloadDirectory)
+    {
+        using var stream = typeof(InstallerBuildConfiguration).Assembly.GetManifestResourceStream("BuildExamples.installer-build.example.json")
+            ?? throw new InvalidDataException("Missing embedded example configuration.");
+        return Read(stream, AppContext.BaseDirectory, payloadDirectory);
+    }
+
+    private static InstallerBuildOptions Read(Stream stream, string directory, string? payloadDirectory)
+    {
+        var options = JsonSerializer.Deserialize<InstallerBuildOptions>(stream, JsonOptions)
             ?? throw new InvalidDataException("The build configuration is empty.");
-        var directory = Path.GetDirectoryName(fullPath)!;
-        options.PayloadDirectory = Resolve(options.PayloadDirectory);
+        options.PayloadDirectory = payloadDirectory is null ? Resolve(options.PayloadDirectory) : Path.GetFullPath(payloadDirectory);
         Validate(options);
         return options;
 

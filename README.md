@@ -24,13 +24,15 @@ The installer uses `InstallerAssets/LicenseAgreement.md` by default. To use your
 
 ## Build the installer
 
-1. Set `PayloadDirectory` in the [build configuration](ContinuousDeliveryMainProgram/Config/installer-build.example.json). The example uses `F:/GitCode/Filigree/Output`. The build tool looks up the icon and logo by filename in InstallerAssets.
-2. Edit the product JSON in `InstallerAssets/`. For a new product, you can start with the [default product configuration](ContinuousDeliveryMainProgram/Config/InstallerProductInfo.json). Use the top-level fields for the product name, version, publisher, startup executable, and shortcuts. Configure the update service under `Updater` and the directories to preserve during uninstallation under `Uninstaller`.
+1. Prepare the payload at `F:/GitCode/Filigree/Output`, the default in the [embedded build example](ContinuousDeliveryMainProgram/BuildExamples/installer-build.example.json), or pass another existing directory when running the tool. The build tool looks up the icon and logo by filename in InstallerAssets.
+2. Edit the product JSON in `InstallerAssets/`. For a new product, you can start with the [default product configuration](ContinuousDeliveryMainProgram/DefaultInstallerAssets/InstallerProductInfo.json). Use the top-level fields for the product name, version, publisher, startup executable, and shortcuts. Configure the update service under `Updater` and the directories to preserve during uninstallation under `Uninstaller`.
 3. Run the following command from the repository root.
 
 ```powershell
 dotnet run --project ContinuousDeliveryMainProgram/ContinuousDeliveryMainProgram.csproj -c Release
 ```
+
+To package another directory, append `-- "D:\My App\Output"` to the command. To use an external configuration, append `-- "D:\Configs\build.json"`. The tool treats an existing directory as the payload and opens any other supplied path as a configuration file. A missing directory therefore produces a file or path error.
 
 The default output is `Output/InstallProgramWPF.exe`. The build tool first publishes the uninstaller and updater for Windows x64 and copies both publish outputs, including their dependencies, into the payload directory. It writes the updater and uninstaller configuration files to the payload directory, applies the file filters, and embeds the selected files, product information, and icon in the installer. The example excludes debug symbols, logs, and common runtime installers.
 
